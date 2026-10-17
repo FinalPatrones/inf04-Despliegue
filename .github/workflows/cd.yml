@@ -1,0 +1,28 @@
+# Despliegue continuo de inf04 (compose) e inf01 (Nginx) en la VPS.
+# En cada push a main, el runner self-hosted de la organización ejecuta
+# scripts/instalar.sh, que es idempotente.
+
+name: CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: cd-inf04
+  cancel-in-progress: false
+
+jobs:
+  desplegar:
+    name: Instalar compose y Nginx en la VPS
+    runs-on: [self-hosted, acciones-ud]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Instalar
+        run: bash scripts/instalar.sh
+
+      - name: Estado
+        if: always()
+        run: docker compose -f /srv/acciones-ud/despliegue/docker-compose.yml ps
