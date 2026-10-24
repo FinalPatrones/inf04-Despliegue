@@ -70,12 +70,14 @@ Cada servicio publica su puerto solo en `127.0.0.1`; la única entrada pública 
 
 Viven en `/srv/acciones-ud/config/msNN.env` (permisos 600), **nunca en el repo**. `instalar.sh` genera una sola vez `DJANGO_SECRET_KEY` (ms02, ms05, ms09, ms10, ms12) y `SECRET_KEY_BASE` (ms11). Para agregar una variable, editar el archivo en la VPS y relanzar el CD del servicio.
 
+La conexión a las bases llega en un segundo archivo, `/srv/acciones-ud/config/msNN.datos.env`, que genera y mantiene el rol `bases_datos` de **inf05-Ansible** (no editarlo a mano). Trae, según lo que use cada servicio, `DATABASE_URL`, `JDBC_DATABASE_URL`, `POSTGRES_*`, `MONGO_URL`, `REDIS_CACHE_URL` y `REDIS_STATE_URL`, con host `db01`, `db03`, `db04` o `db05` en la red `acciones-ud-datos`.
+
 ## Diferencias con el catálogo (temporales)
 
 | Catálogo | Estado actual | Motivo |
 |---|---|---|
 | inf01 Nginx en un contenedor (red `edge`) | Nginx del host | El Nginx del host ya ocupa el puerto 80 y atiende a HolaMundo. |
-| Redes `edge` / `backend` / `datos` | Solo `acciones-ud-backend` | Todavía no hay bases de datos ni RabbitMQ. |
+| Redes `edge` / `backend` / `datos` | `acciones-ud-backend` y `acciones-ud-datos` (externa) | Sin `edge` porque Nginx corre en el host. Las bases (db01, db03, db04, db05) las administra inf05-Ansible en su propio proyecto de Compose. |
 | TLS con certificados en `/srv/acciones-ud/certs` | Solo HTTP | No hay dominio todavía; Let's Encrypt requiere uno. |
 | Validación del JWT en el gateway | Sin validación en Nginx | PV-06 pendiente; ms01 aún no expone `/auth/verificar`. |
 | Logs diarios en db15 | Logs de Docker (json-file, 10 MB × 3) | Se monta `/srv/acciones-ud/logs/{servicio}` al definir el formato de logs con ms14. |

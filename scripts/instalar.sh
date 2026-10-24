@@ -12,7 +12,8 @@ sudo mkdir -p "$BASE"/{config,certs,logs,backups,despliegue}
 sudo chown "$USER":"$USER" "$BASE" "$BASE"/{config,certs,logs,backups,despliegue}
 chmod 700 "$BASE/config"
 
-# 2. Compose de inf04.
+# 2. Compose de inf04. La red de las bases es externa (también la crea inf05).
+docker network inspect acciones-ud-datos >/dev/null 2>&1 || docker network create acciones-ud-datos
 install -m 644 "$ORIGEN/docker-compose.yml" "$BASE/despliegue/docker-compose.yml"
 docker compose -f "$BASE/despliegue/docker-compose.yml" config -q
 
