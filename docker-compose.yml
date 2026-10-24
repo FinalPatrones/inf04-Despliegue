@@ -4,13 +4,16 @@
 # Nginx del host (inf01) es la única entrada pública. Las imágenes
 # acciones-ud/msNN:latest las construye el workflow CD de cada repo en la VPS.
 #
-# Los secretos viven en /srv/acciones-ud/config/msNN.env (fuera del repo).
+# Los secretos viven en /srv/acciones-ud/config/msNN.env (fuera del repo). La
+# conexión a las bases (db01, db03, db04, db05) y a RabbitMQ (inf02) llega en
+# msNN.datos.env, que genera el rol bases_datos de inf05-Ansible; corren en su propio
+# proyecto de Compose y se alcanzan por la red externa acciones-ud-datos.
 
 name: acciones-ud
 
 x-servicio: &servicio
   restart: unless-stopped
-  networks: [backend]
+  networks: [backend, datos]
   logging:
     driver: json-file
     options:
@@ -37,49 +40,63 @@ services:
     <<: *spring
     image: acciones-ud/ms01:latest
     container_name: acciones-ud-ms01
-    env_file: [{ path: /srv/acciones-ud/config/ms01.env, required: false }]
+    env_file:
+      - { path: /srv/acciones-ud/config/ms01.env, required: false }
+      - { path: /srv/acciones-ud/config/ms01.datos.env, required: false }
     ports: ["127.0.0.1:8101:8080"]
 
   ms02:
     <<: *django
     image: acciones-ud/ms02:latest
     container_name: acciones-ud-ms02
-    env_file: [{ path: /srv/acciones-ud/config/ms02.env, required: false }]
+    env_file:
+      - { path: /srv/acciones-ud/config/ms02.env, required: false }
+      - { path: /srv/acciones-ud/config/ms02.datos.env, required: false }
     ports: ["127.0.0.1:8102:8000"]
 
   ms03:
     <<: *gin
     image: acciones-ud/ms03:latest
     container_name: acciones-ud-ms03
-    env_file: [{ path: /srv/acciones-ud/config/ms03.env, required: false }]
+    env_file:
+      - { path: /srv/acciones-ud/config/ms03.env, required: false }
+      - { path: /srv/acciones-ud/config/ms03.datos.env, required: false }
     ports: ["127.0.0.1:8103:8080"]
 
   ms04:
     <<: *spring
     image: acciones-ud/ms04:latest
     container_name: acciones-ud-ms04
-    env_file: [{ path: /srv/acciones-ud/config/ms04.env, required: false }]
+    env_file:
+      - { path: /srv/acciones-ud/config/ms04.env, required: false }
+      - { path: /srv/acciones-ud/config/ms04.datos.env, required: false }
     ports: ["127.0.0.1:8104:8080"]
 
   ms05:
     <<: *django
     image: acciones-ud/ms05:latest
     container_name: acciones-ud-ms05
-    env_file: [{ path: /srv/acciones-ud/config/ms05.env, required: false }]
+    env_file:
+      - { path: /srv/acciones-ud/config/ms05.env, required: false }
+      - { path: /srv/acciones-ud/config/ms05.datos.env, required: false }
     ports: ["127.0.0.1:8105:8000"]
 
   ms06:
     <<: *spring
     image: acciones-ud/ms06:latest
     container_name: acciones-ud-ms06
-    env_file: [{ path: /srv/acciones-ud/config/ms06.env, required: false }]
+    env_file:
+      - { path: /srv/acciones-ud/config/ms06.env, required: false }
+      - { path: /srv/acciones-ud/config/ms06.datos.env, required: false }
     ports: ["127.0.0.1:8106:8080"]
 
   ms07:
     <<: *gin
     image: acciones-ud/ms07:latest
     container_name: acciones-ud-ms07
-    env_file: [{ path: /srv/acciones-ud/config/ms07.env, required: false }]
+    env_file:
+      - { path: /srv/acciones-ud/config/ms07.env, required: false }
+      - { path: /srv/acciones-ud/config/ms07.datos.env, required: false }
     ports: ["127.0.0.1:8107:8080"]
 
   ms08:
@@ -87,21 +104,27 @@ services:
     image: acciones-ud/ms08:latest
     container_name: acciones-ud-ms08
     mem_limit: 192m
-    env_file: [{ path: /srv/acciones-ud/config/ms08.env, required: false }]
+    env_file:
+      - { path: /srv/acciones-ud/config/ms08.env, required: false }
+      - { path: /srv/acciones-ud/config/ms08.datos.env, required: false }
     ports: ["127.0.0.1:8108:3000"]
 
   ms09:
     <<: *django
     image: acciones-ud/ms09:latest
     container_name: acciones-ud-ms09
-    env_file: [{ path: /srv/acciones-ud/config/ms09.env, required: false }]
+    env_file:
+      - { path: /srv/acciones-ud/config/ms09.env, required: false }
+      - { path: /srv/acciones-ud/config/ms09.datos.env, required: false }
     ports: ["127.0.0.1:8109:8000"]
 
   ms10:
     <<: *django
     image: acciones-ud/ms10:latest
     container_name: acciones-ud-ms10
-    env_file: [{ path: /srv/acciones-ud/config/ms10.env, required: false }]
+    env_file:
+      - { path: /srv/acciones-ud/config/ms10.env, required: false }
+      - { path: /srv/acciones-ud/config/ms10.datos.env, required: false }
     ports: ["127.0.0.1:8110:8000"]
 
   ms11:
@@ -115,21 +138,27 @@ services:
       RAILS_FORCE_SSL: "false"
       RAILS_ASSUME_SSL: "false"
       RAILS_LOG_TO_STDOUT: "1"
-    env_file: [{ path: /srv/acciones-ud/config/ms11.env, required: false }]
+    env_file:
+      - { path: /srv/acciones-ud/config/ms11.env, required: false }
+      - { path: /srv/acciones-ud/config/ms11.datos.env, required: false }
     ports: ["127.0.0.1:8111:3000"]
 
   ms12:
     <<: *django
     image: acciones-ud/ms12:latest
     container_name: acciones-ud-ms12
-    env_file: [{ path: /srv/acciones-ud/config/ms12.env, required: false }]
+    env_file:
+      - { path: /srv/acciones-ud/config/ms12.env, required: false }
+      - { path: /srv/acciones-ud/config/ms12.datos.env, required: false }
     ports: ["127.0.0.1:8112:8000"]
 
   ms13:
     <<: *gin
     image: acciones-ud/ms13:latest
     container_name: acciones-ud-ms13
-    env_file: [{ path: /srv/acciones-ud/config/ms13.env, required: false }]
+    env_file:
+      - { path: /srv/acciones-ud/config/ms13.env, required: false }
+      - { path: /srv/acciones-ud/config/ms13.datos.env, required: false }
     ports: ["127.0.0.1:8113:8080"]
 
   ms14:
@@ -137,7 +166,9 @@ services:
     image: acciones-ud/ms14:latest
     container_name: acciones-ud-ms14
     mem_limit: 96m
-    env_file: [{ path: /srv/acciones-ud/config/ms14.env, required: false }]
+    env_file:
+      - { path: /srv/acciones-ud/config/ms14.env, required: false }
+      - { path: /srv/acciones-ud/config/ms14.datos.env, required: false }
     ports: ["127.0.0.1:8114:3000"]
 
   # Aplicación web (repo FinalPatrones/FrontEnd): estáticos de Angular en Nginx.
@@ -147,8 +178,14 @@ services:
     image: acciones-ud/frontend:latest
     container_name: acciones-ud-frontend
     mem_limit: 32m
+    # Solo estáticos: no necesita las bases ni inf02.
+    networks: [backend]
     ports: ["127.0.0.1:8100:8080"]
 
 networks:
   backend:
     name: acciones-ud-backend
+  # La crean inf05 (rol bases_datos) o scripts/instalar.sh, el que corra primero.
+  datos:
+    name: acciones-ud-datos
+    external: true
