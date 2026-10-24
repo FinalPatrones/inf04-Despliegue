@@ -140,6 +140,15 @@ services:
     env_file: [{ path: /srv/acciones-ud/config/ms14.env, required: false }]
     ports: ["127.0.0.1:8114:3000"]
 
+  # Aplicación web (repo FinalPatrones/FrontEnd): estáticos de Angular en Nginx.
+  # El Nginx del host reenvía location / aquí (rol nginx de inf05-Ansible).
+  frontend:
+    <<: *servicio
+    image: acciones-ud/frontend:latest
+    container_name: acciones-ud-frontend
+    mem_limit: 32m
+    ports: ["127.0.0.1:8100:8080"]
+
 networks:
   backend:
     name: acciones-ud-backend
