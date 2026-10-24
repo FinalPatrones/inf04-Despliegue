@@ -1,6 +1,6 @@
 # inf04 — Despliegue de Acciones UD
 
-Infraestructura de despliegue de **Acciones UD**: el Docker Compose de los 14 microservicios (inf04) y el enrutamiento de Nginx (inf01) en la VPS.
+Infraestructura de despliegue de **Acciones UD**: el Docker Compose de los 14 microservicios y del frontend (inf04) y el enrutamiento de Nginx (inf01) en la VPS.
 
 | Campo | Valor |
 |---|---|
@@ -60,10 +60,11 @@ Cada servicio publica su puerto solo en `127.0.0.1`; la única entrada pública 
 | ms12 | 8112 | Django | `/salud` | `/salud/ms12` |
 | ms13 | 8113 | Gin | `/salud` | `/salud/ms13` |
 | ms14 | 8114 | Mojolicious | `/salud` | `/salud/ms14` |
+| frontend | 8100 | Angular + Nginx | `/salud` | `/salud/frontend` |
 
 ### Enrutamiento público (inf01)
 
-`/api/<ruta>` llega al servicio como `/<ruta>`. Las rutas `/api/admin/<recurso>` se reparten por recurso (por ejemplo `/api/admin/usuarios` → ms01, `/api/admin/tuberia` → ms14). `/interno/*` responde 404. `/ws` va a ms13 con upgrade a WebSocket. Ver la tabla completa en [`nginx/acciones-ud.conf`](nginx/acciones-ud.conf).
+`/api/<ruta>` llega al servicio como `/<ruta>`. Las rutas `/api/admin/<recurso>` se reparten por recurso (por ejemplo `/api/admin/usuarios` → ms01, `/api/admin/tuberia` → ms14). `/interno/*` responde 404. `/ws` va a ms13 con upgrade a WebSocket. Todo lo demás (`location /`, definido por inf05-Ansible) va al `frontend` en `127.0.0.1:8100`. Ver la tabla completa en [`nginx/acciones-ud.conf`](nginx/acciones-ud.conf).
 
 ### Secretos
 
