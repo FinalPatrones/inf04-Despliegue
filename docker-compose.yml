@@ -5,9 +5,9 @@
 # acciones-ud/msNN:latest las construye el workflow CD de cada repo en la VPS.
 #
 # Los secretos viven en /srv/acciones-ud/config/msNN.env (fuera del repo). La
-# conexión a las bases (db01, db03, db04, db05) llega en msNN.datos.env, que genera
-# el rol bases_datos de inf05-Ansible; las bases corren en su propio proyecto de
-# Compose y se alcanzan por la red externa acciones-ud-datos.
+# conexión a las bases (db01, db03, db04, db05) y a RabbitMQ (inf02) llega en
+# msNN.datos.env, que genera el rol bases_datos de inf05-Ansible; corren en su propio
+# proyecto de Compose y se alcanzan por la red externa acciones-ud-datos.
 
 name: acciones-ud
 
@@ -166,7 +166,9 @@ services:
     image: acciones-ud/ms14:latest
     container_name: acciones-ud-ms14
     mem_limit: 96m
-    env_file: [{ path: /srv/acciones-ud/config/ms14.env, required: false }]
+    env_file:
+      - { path: /srv/acciones-ud/config/ms14.env, required: false }
+      - { path: /srv/acciones-ud/config/ms14.datos.env, required: false }
     ports: ["127.0.0.1:8114:3000"]
 
   # Aplicación web (repo FinalPatrones/FrontEnd): estáticos de Angular en Nginx.
@@ -176,6 +178,8 @@ services:
     image: acciones-ud/frontend:latest
     container_name: acciones-ud-frontend
     mem_limit: 32m
+    # Solo estáticos: no necesita las bases ni inf02.
+    networks: [backend]
     ports: ["127.0.0.1:8100:8080"]
 
 networks:
