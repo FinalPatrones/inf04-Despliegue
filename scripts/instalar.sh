@@ -17,27 +17,36 @@ docker network inspect acciones-ud-datos >/dev/null 2>&1 || docker network creat
 install -m 644 "$ORIGEN/docker-compose.yml" "$BASE/despliegue/docker-compose.yml"
 docker compose -f "$BASE/despliegue/docker-compose.yml" config -q
 
-# 3. Secretos que se generan una sola vez en la VPS (nunca en el repo).
-generar() { head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 50; }
-for ms in ms02 ms05 ms09 ms10 ms12; do
-  f="$BASE/config/$ms.env"
-  [ -f "$f" ] || { echo "DJANGO_SECRET_KEY=$(generar)" > "$f"; chmod 600 "$f"; echo "Creado $f"; }
-done
-f="$BASE/config/ms11.env"
-[ -f "$f" ] || { echo "SECRET_KEY_BASE=$(generar)$(generar)" > "$f"; chmod 600 "$f"; echo "Creado $f"; }
+# Los secretos de cada servicio (/srv/acciones-ud/config/msNN.env) los escribe
+# inf05 (rol secretos_servicios) desde Infisical; este script ya no los genera.
 
-# 4. Nginx del host (inf01): zonas, rutas e include en el server por defecto.
-sudo install -m 644 "$ORIGEN/nginx/acciones-ud-zonas.conf" /etc/nginx/conf.d/acciones-ud-zonas.conf
-sudo install -m 644 "$ORIGEN/nginx/acciones-ud.conf" /etc/nginx/snippets/acciones-ud.conf
+# 3. Nginx del host (inf01): zonas, rutas e include en el server por defecto.
+#    Si la configuración nueva no pasa nginx -t se restaura la anterior, para que
+#    un reload posterior nunca cargue una configuración rota.
+sudo install -d -m 700 -o www-data -g www-data /var/cache/nginx/acciones-auth
+ZONAS=/etc/nginx/conf.d/acciones-ud-zonas.conf
+RUTAS=/etc/nginx/snippets/acciones-ud.conf
+for f in "$ZONAS" "$RUTAS"; do
+  if sudo test -f "$f"; then sudo cp "$f" "$f.anterior"; fi
+done
+sudo install -m 644 "$ORIGEN/nginx/acciones-ud-zonas.conf" "$ZONAS"
+sudo install -m 644 "$ORIGEN/nginx/acciones-ud.conf" "$RUTAS"
 if ! sudo grep -q "include snippets/acciones-ud.conf;" "$NGINX_SITIO"; then
   sudo cp "$NGINX_SITIO" "$NGINX_SITIO.antes-acciones-ud"
   sudo sed -i '0,/server_name _;/s//server_name _;\n\n\tinclude snippets\/acciones-ud.conf;/' "$NGINX_SITIO"
   echo "Include agregado a $NGINX_SITIO (respaldo en $NGINX_SITIO.antes-acciones-ud)"
 fi
-sudo nginx -t
+if ! sudo nginx -t; then
+  echo "nginx -t falló: se restaura la configuración anterior" >&2
+  for f in "$ZONAS" "$RUTAS"; do
+    if sudo test -f "$f.anterior"; then sudo mv "$f.anterior" "$f"; fi
+  done
+  exit 1
+fi
+sudo rm -f "$ZONAS.anterior" "$RUTAS.anterior"
 sudo systemctl reload nginx
 
-# 5. Aplica cambios del compose a los servicios que ya tienen imagen.
+# 4. Aplica cambios del compose a los servicios que ya tienen imagen.
 for ms in $(docker compose -f "$BASE/despliegue/docker-compose.yml" config --services); do
   if docker image inspect "acciones-ud/$ms:latest" >/dev/null 2>&1; then
     docker compose -f "$BASE/despliegue/docker-compose.yml" up -d --no-deps "$ms"

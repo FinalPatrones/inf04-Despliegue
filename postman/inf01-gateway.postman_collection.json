@@ -1,0 +1,409 @@
+{
+  "info": {
+    "name": "inf01 Gateway — integración",
+    "description": "Pruebas del Nginx de Acciones UD (inf01): rutas públicas, rutas internas bloqueadas, validación del JWT con auth_request contra ms01 y flujo de registro → login → MFA → ruta protegida. Contra la VPS: baseUrl=http://51.161.102.40; el código MFA se pasa con --env-var codigoManual si ms08 usa Twilio.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Salud ms01 por el gateway",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/salud/ms01",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Salud ms08 por el gateway",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/salud/ms08",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "JWKS público",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/.well-known/jwks.json",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 con llave RSA', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().keys[0].kty).to.eql('RSA');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "/interno no se publica",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/interno/envios/simulados",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/auth/verificar no se publica",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/auth/verificar",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('404: solo para auth_request', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ruta protegida sin token",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/usuarios/me",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('401 desde Nginx', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ruta protegida con token falso",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/ordenes",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer abc.def.ghi"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('401 desde Nginx', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Registro por el gateway",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/registro",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Ana\",\n  \"apellido\": \"Pérez\",\n  \"correo\": \"{{correo}}\",\n  \"telefono\": \"{{telefono}}\",\n  \"contrasena\": \"{{contrasena}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "pm.collectionVariables.set('correo', `gateway+${Date.now()}@ejemplo.com`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login por el gateway",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{correo}}\",\n  \"contrasena\": \"{{contrasena}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('202 con el canal del MFA', () => {",
+              "  pm.response.to.have.status(202);",
+              "  pm.expect(['sms', 'whatsapp']).to.include(pm.response.json().canal);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Código MFA (buzón de ms08 simulado o codigoManual)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{ms08Url}}/interno/envios/simulados?destino={{telefonoQuery}}",
+          "host": [
+            "{{ms08Url}}"
+          ],
+          "path": [
+            "interno",
+            "envios",
+            "simulados"
+          ],
+          "query": [
+            {
+              "key": "destino",
+              "value": "{{telefonoQuery}}"
+            }
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "// El buzón no pasa por el gateway: ms08 directo (local) o por túnel SSH.",
+              "pm.variables.set('telefonoQuery', encodeURIComponent(pm.variables.get('telefono')));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// Con Twilio real no hay buzón (404): el código llega al teléfono y se pasa con --env-var codigoManual=NNNNNN.",
+              "if (pm.response.code === 200) {",
+              "  pm.collectionVariables.set('codigo', /\\b(\\d{6})\\b/.exec(pm.response.json()[0].texto)[1]);",
+              "} else {",
+              "  pm.collectionVariables.set('codigo', pm.variables.get('codigoManual') || '');",
+              "}",
+              "pm.test('hay un código para verificar', () => pm.expect(pm.collectionVariables.get('codigo')).to.match(/^\\d{6}$/));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "MFA por el gateway",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/mfa/verificar",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{correo}}\",\n  \"codigo\": \"{{codigo}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 con token', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().tokenType).to.eql('Bearer');",
+              "});",
+              "pm.collectionVariables.set('token', pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ruta protegida con token válido",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/usuarios/me",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// Nginx deja pasar; el servicio responde lo suyo (ms01 aún no implementa /usuarios/me → 404).",
+              "pm.test('Nginx no lo bloquea (ni 401 ni 5xx)', () => {",
+              "  pm.expect(pm.response.code).to.not.eql(401);",
+              "  pm.expect(pm.response.code).to.be.below(500);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Segunda llamada con el mismo token (caché de auth_request)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/usuarios/me",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('tampoco se bloquea', () => pm.expect(pm.response.code).to.not.eql(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Token alterado",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/usuarios/me",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenAlterado}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "const [c, p, f] = pm.collectionVariables.get('token').split('.');",
+              "const carga = JSON.parse(Buffer.from(p, 'base64').toString());",
+              "carga.roles = ['ADMINISTRADOR'];",
+              "const nueva = Buffer.from(JSON.stringify(carga)).toString('base64').replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_');",
+              "pm.collectionVariables.set('tokenAlterado', [c, nueva, f].join('.'));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('401: la firma no coincide', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Frontend en la raíz",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "correo",
+      "value": ""
+    },
+    {
+      "key": "codigo",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "tokenAlterado",
+      "value": ""
+    }
+  ]
+}

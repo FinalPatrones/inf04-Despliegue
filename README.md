@@ -33,8 +33,8 @@ push a main (msNN-*) ──► GitHub Actions ──► runner self-hosted en la
 push a main (inf04-Despliegue) ──► runner ──► scripts/instalar.sh
                                                ├─ carpetas /srv/acciones-ud/{config,certs,logs,backups,despliegue}
                                                ├─ copia docker-compose.yml y lo valida
-                                               ├─ genera secretos faltantes en /srv/acciones-ud/config/msNN.env
-                                               ├─ instala la configuración de Nginx, nginx -t y reload
+                                               ├─ instala la configuración de Nginx; si nginx -t falla, restaura la anterior
+                                               ├─ reload de Nginx
                                                └─ recrea los servicios que ya tienen imagen
 ```
 
@@ -64,11 +64,15 @@ Cada servicio publica su puerto solo en `127.0.0.1`; la única entrada pública 
 
 ### Enrutamiento público (inf01)
 
-`/api/<ruta>` llega al servicio como `/<ruta>`. Las rutas `/api/admin/<recurso>` se reparten por recurso (por ejemplo `/api/admin/usuarios` → ms01, `/api/admin/tuberia` → ms14). `/interno/*` responde 404. `/ws` va a ms13 con upgrade a WebSocket. Todo lo demás (`location /`, definido por inf05-Ansible) va al `frontend` en `127.0.0.1:8100`. Ver la tabla completa en [`nginx/acciones-ud.conf`](nginx/acciones-ud.conf).
+`/api/<ruta>` llega al servicio como `/<ruta>`.
+
+**Validación del JWT (PV-06):** toda ruta `/api/*` salvo las de autenticación hace `auth_request` a `GET /auth/verificar` de ms01 (respuesta 204 cacheada 30 s por token). Con token válido el servicio recibe `X-Usuario-Id`, `X-Usuario-Roles` y `X-Usuario-Estado`; sin token, vencido o alterado, Nginx responde **401** sin llegar al servicio. Esas cabeceras siempre las escribe Nginx: lo que envíe el cliente se descarta (también en rutas públicas y en `/ws`). Son públicas solo `POST /api/auth/registro`, `/api/auth/login`, `/api/auth/mfa/verificar` (límite `acciones_auth`: 30/min por IP, ráfaga 10), el resto de `/api/auth/*` (ms01 valida su propio token), `/.well-known/jwks.json`, `/salud/*` y `/webhooks/*`. `/api/auth/verificar` responde 404 desde fuera. Un servicio puede confiar en `X-Usuario-*` porque solo es alcanzable por Nginx o por la red `backend`.
+
+Las rutas `/api/admin/<recurso>` se reparten por recurso (por ejemplo `/api/admin/usuarios` → ms01, `/api/admin/tuberia` → ms14). `/interno/*` responde 404. `/ws` va a ms13 con upgrade a WebSocket. Todo lo demás (`location /`, definido por inf05-Ansible) va al `frontend` en `127.0.0.1:8100`. Ver la tabla completa en [`nginx/acciones-ud.conf`](nginx/acciones-ud.conf).
 
 ### Secretos
 
-Viven en `/srv/acciones-ud/config/msNN.env` (permisos 600), **nunca en el repo**. `instalar.sh` genera una sola vez `DJANGO_SECRET_KEY` (ms02, ms05, ms09, ms10, ms12) y `SECRET_KEY_BASE` (ms11). Para agregar una variable, editar el archivo en la VPS y relanzar el CD del servicio.
+Viven en `/srv/acciones-ud/config/msNN.env` (permisos 600), **nunca en el repo**. Los escribe el rol `secretos_servicios` de **inf05-Ansible** desde Infisical (*DesarrolloAccionesUd*, Production): `SECRET_APP` y `DOMINIO_PUBLICO` de `/compartidos` para todos, con alias por framework (`DJANGO_SECRET_KEY`, `SECRET_KEY_BASE`, `MS01_MFA_PIMIENTA`), más lo de `/msNN`. Para agregar una variable se agrega en Infisical y se corre el workflow de Ansible; editar el archivo en la VPS no sirve porque se regenera. (Hasta el 26-oct `instalar.sh` generaba claves aleatorias; ya no.)
 
 La conexión a las bases llega en un segundo archivo, `/srv/acciones-ud/config/msNN.datos.env`, que genera y mantiene el rol `bases_datos` de **inf05-Ansible** (no editarlo a mano). Trae, según lo que use cada servicio, `DATABASE_URL`, `JDBC_DATABASE_URL`, `POSTGRES_*`, `MONGO_URL`, `REDIS_CACHE_URL`, `REDIS_STATE_URL`, `RABBITMQ_*` y `RABBITMQ_URL_CRITICO` / `RABBITMQ_URL_SOPORTE`, con host `db01`, `db03`, `db04`, `db05` o `inf02` en la red `acciones-ud-datos`. El `frontend` no entra a esa red.
 
@@ -79,8 +83,18 @@ La conexión a las bases llega en un segundo archivo, `/srv/acciones-ud/config/m
 | inf01 Nginx en un contenedor (red `edge`) | Nginx del host | El Nginx del host ya ocupa el puerto 80 y atiende a HolaMundo. |
 | Redes `edge` / `backend` / `datos` | `acciones-ud-backend` y `acciones-ud-datos` (externa) | Sin `edge` porque Nginx corre en el host. Las bases (db01, db03, db04, db05) y RabbitMQ (inf02) las administra inf05-Ansible en su propio proyecto de Compose. |
 | TLS con certificados en `/srv/acciones-ud/certs` | Solo HTTP | No hay dominio todavía; Let's Encrypt requiere uno. |
-| Validación del JWT en el gateway | Sin validación en Nginx | PV-06 pendiente; ms01 aún no expone `/auth/verificar`. |
 | Logs diarios en db15 | Logs de Docker (json-file, 10 MB × 3) | Se monta `/srv/acciones-ud/logs/{servicio}` al definir el formato de logs con ms14. |
+
+## Calidad y pruebas
+
+```bash
+make calidad       # docker compose config + nginx -t (nginx:1.28 en Docker) + shellcheck + yamllint
+make gateway       # inf01 local en :8099 con pruebas/servidor.conf, contra ms01 :8101, ms08 :8108 y frontend :8100
+make integracion   # colección Postman del gateway (postman/inf01-gateway.postman_collection.json)
+make gateway-parar
+```
+
+`make calidad` corre también en `.github/workflows/calidad.yml` en cada PR hacia `main`. Contra la VPS: `make integracion BASE_URL=http://51.161.102.40 CODIGO=NNNNNN` (con Twilio real no hay buzón: el código es el que llega por WhatsApp; el `telefono` del entorno debe ser un número unido al sandbox).
 
 ## Operación
 

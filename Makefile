@@ -1,0 +1,40 @@
+# Calidad de inf04/inf01 en local. Lo mismo corre en GitHub Actions en los PR
+# hacia main (.github/workflows/calidad.yml). Requiere Docker.
+#   make calidad      compose válido + nginx -t + shellcheck + yamllint
+#   make gateway      levanta inf01 en local (puerto 8099) contra ms01/ms08 en 8101/8108
+#   make integracion  colección Postman del gateway (BASE_URL, MS08_URL)
+
+NGINX_IMAGEN ?= nginx:1.28-alpine
+BASE_URL ?= http://localhost:8099
+MS08_URL ?= http://localhost:8108
+# Con Twilio real no hay buzón: el código que llegó al teléfono (make integracion CODIGO=123456).
+CODIGO ?=
+MONTAJES = -v "$(CURDIR)/nginx/acciones-ud-zonas.conf:/etc/nginx/conf.d/acciones-ud-zonas.conf:ro,z" \
+           -v "$(CURDIR)/nginx/acciones-ud.conf:/etc/nginx/snippets/acciones-ud.conf:ro,z" \
+           -v "$(CURDIR)/pruebas/servidor.conf:/etc/nginx/conf.d/default.conf:ro,z"
+
+.PHONY: calidad compose nginx-t shellcheck yamllint gateway gateway-parar integracion
+
+calidad: compose nginx-t shellcheck yamllint
+
+compose:
+	docker compose -f docker-compose.yml config -q
+
+nginx-t:
+	docker run --rm $(MONTAJES) $(NGINX_IMAGEN) nginx -t
+
+shellcheck:
+	docker run --rm -v "$(CURDIR):/mnt:ro,z" koalaman/shellcheck:stable scripts/instalar.sh
+
+yamllint:
+	yamllint --strict .
+
+gateway:
+	docker run -d --rm --name inf01-local --network host $(MONTAJES) $(NGINX_IMAGEN)
+
+gateway-parar:
+	docker stop inf01-local
+
+integracion:
+	npx -y newman run postman/inf01-gateway.postman_collection.json -e postman/local.postman_environment.json \
+		--env-var baseUrl=$(BASE_URL) --env-var ms08Url=$(MS08_URL) --env-var codigoManual=$(CODIGO)
