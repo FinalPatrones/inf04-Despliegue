@@ -99,6 +99,92 @@
       ]
     },
     {
+      "name": "Índice de la documentación",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/docs/",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 con el enlace a ms01', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.text()).to.include('/ms01/docs/');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Documentación OpenAPI de ms01",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/ms01/docs/openapi.json",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const d = pm.response.json();",
+              "pm.test('200 con la especificación', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(d.paths).to.have.property('/auth/registro');",
+              "});",
+              "pm.test('Try it out apunta a /api del gateway', () => pm.expect(d.servers[0].url).to.eql('/api'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Swagger UI de ms01 con el prefijo",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/ms01/docs/swagger-ui/swagger-initializer.js",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('la UI pide la configuración bajo /ms01/docs', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.text()).to.include('/ms01/docs/openapi.json/swagger-config');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "/ms01/ solo publica /docs/",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/ms01/interno/usuarios/00000000-0000-0000-0000-000000000000/datos-broker",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('no llega a ms01 (el frontend o 404, nunca JSON de ms01)', () => {",
+              "  pm.expect(pm.response.text()).to.not.include('usuarioId');",
+              "  pm.expect(pm.response.text()).to.not.include('Usuario no encontrado');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "Ruta protegida sin token",
       "request": {
         "method": "GET",
@@ -152,7 +238,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nombre\": \"Ana\",\n  \"apellido\": \"Pérez\",\n  \"correo\": \"{{correo}}\",\n  \"telefono\": \"{{telefono}}\",\n  \"contrasena\": \"{{contrasena}}\"\n}"
+          "raw": "{\n  \"nombre\": \"Ana\",\n  \"apellido\": \"Pérez\",\n  \"correo\": \"{{correo}}\",\n  \"telefono\": \"{{telefono}}\",\n  \"contrasena\": \"{{contrasena}}\",\n  \"identificacion\": {\n    \"tipoDocumento\": \"CC\",\n    \"numeroDocumento\": \"{{documento}}\",\n    \"fechaNacimiento\": \"1998-04-12\",\n    \"paisCiudadania\": \"COL\",\n    \"paisNacimiento\": \"COL\",\n    \"paisResidenciaFiscal\": \"COL\"\n  },\n  \"direccion\": {\n    \"linea\": \"Calle 40 # 8-50\",\n    \"ciudad\": \"Bogotá\",\n    \"departamento\": \"Cundinamarca\",\n    \"codigoPostal\": \"110231\",\n    \"pais\": \"COL\"\n  },\n  \"origenFondos\": [\n    \"AHORROS\"\n  ],\n  \"declaraciones\": {\n    \"personaControl\": false,\n    \"afiliadoBolsaFinra\": false,\n    \"politicamenteExpuesto\": false,\n    \"familiarExpuesto\": false\n  },\n  \"perfil\": {\n    \"nivelExperiencia\": \"PRINCIPIANTE\",\n    \"interesesSector\": [\n      \"TECNOLOGIA\"\n    ]\n  },\n  \"aceptaAcuerdoCliente\": true\n}"
         }
       },
       "event": [
@@ -160,7 +246,9 @@
           "listen": "prerequest",
           "script": {
             "exec": [
-              "pm.collectionVariables.set('correo', `gateway+${Date.now()}@ejemplo.com`);"
+              "pm.collectionVariables.set('correo', `gateway+${Date.now()}@ejemplo.com`);",
+              "// Documento ficticio y aleatorio: ms01 no admite dos cuentas con el mismo.",
+              "pm.collectionVariables.set('documento', String(Math.floor(1e9 + Math.random() * 9e9)));"
             ]
           }
         },
@@ -168,7 +256,89 @@
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test('201', () => pm.response.to.have.status(201));"
+              "pm.test('201 pendiente de verificar el teléfono', () => {",
+              "  pm.response.to.have.status(201);",
+              "  pm.expect(pm.response.json().estado).to.eql('PENDIENTE_VERIFICACION');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Código de verificación (buzón de ms08 simulado o codigoVerificacionManual)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{ms08Url}}/interno/envios/simulados?destino={{telefonoQuery}}",
+          "host": [
+            "{{ms08Url}}"
+          ],
+          "path": [
+            "interno",
+            "envios",
+            "simulados"
+          ],
+          "query": [
+            {
+              "key": "destino",
+              "value": "{{telefonoQuery}}"
+            }
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "// El buzón no pasa por el gateway: ms08 directo (local) o por túnel SSH.",
+              "pm.variables.set('telefonoQuery', encodeURIComponent(pm.variables.get('telefono')));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// Con Twilio real no hay buzón (404): el código llega al teléfono y se pasa con --env-var codigoVerificacionManual=NNNNNN.",
+              "if (pm.response.code === 200) {",
+              "  pm.collectionVariables.set('codigo', /\\b(\\d{6})\\b/.exec(pm.response.json()[0].texto)[1]);",
+              "} else {",
+              "  pm.collectionVariables.set('codigo', pm.variables.get('codigoVerificacionManual') || '');",
+              "}",
+              "pm.test('hay un código para verificar', () => pm.expect(pm.collectionVariables.get('codigo')).to.match(/^\\d{6}$/));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Verificar el registro por el gateway",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/registro/verificar",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{correo}}\",\n  \"codigo\": \"{{codigo}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 cuenta activa', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().estado).to.eql('ACTIVO');",
+              "});"
             ]
           }
         }

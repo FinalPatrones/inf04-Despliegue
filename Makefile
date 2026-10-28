@@ -7,10 +7,13 @@
 NGINX_IMAGEN ?= nginx:1.28-alpine
 BASE_URL ?= http://localhost:8099
 MS08_URL ?= http://localhost:8108
-# Con Twilio real no hay buzón: el código que llegó al teléfono (make integracion CODIGO=123456).
+# Con Twilio real no hay buzón: los códigos que llegaron al teléfono, el de la verificación
+# del registro y el del MFA (make integracion CODIGO_VERIFICACION=654321 CODIGO=123456).
 CODIGO ?=
+CODIGO_VERIFICACION ?=
 MONTAJES = -v "$(CURDIR)/nginx/acciones-ud-zonas.conf:/etc/nginx/conf.d/acciones-ud-zonas.conf:ro,z" \
            -v "$(CURDIR)/nginx/acciones-ud.conf:/etc/nginx/snippets/acciones-ud.conf:ro,z" \
+           -v "$(CURDIR)/nginx/acciones-ud-docs.conf:/etc/nginx/snippets/acciones-ud-docs.conf:ro,z" \
            -v "$(CURDIR)/pruebas/servidor.conf:/etc/nginx/conf.d/default.conf:ro,z"
 
 .PHONY: calidad compose nginx-t shellcheck yamllint gateway gateway-parar integracion
@@ -37,4 +40,5 @@ gateway-parar:
 
 integracion:
 	npx -y newman run postman/inf01-gateway.postman_collection.json -e postman/local.postman_environment.json \
-		--env-var baseUrl=$(BASE_URL) --env-var ms08Url=$(MS08_URL) --env-var codigoManual=$(CODIGO)
+		--env-var baseUrl=$(BASE_URL) --env-var ms08Url=$(MS08_URL) --env-var codigoManual=$(CODIGO) \
+		--env-var codigoVerificacionManual=$(CODIGO_VERIFICACION)

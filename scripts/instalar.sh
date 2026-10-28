@@ -21,16 +21,20 @@ docker compose -f "$BASE/despliegue/docker-compose.yml" config -q
 # inf05 (rol secretos_servicios) desde Infisical; este script ya no los genera.
 
 # 3. Nginx del host (inf01): zonas, rutas e include en el server por defecto.
+#    acciones-ud-docs.conf (documentación OpenAPI) solo lo incluye el server de la
+#    IP pública que escribe inf05 (rol nginx), según DOCS_OCULTAR_EN_IP.
 #    Si la configuración nueva no pasa nginx -t se restaura la anterior, para que
 #    un reload posterior nunca cargue una configuración rota.
 sudo install -d -m 700 -o www-data -g www-data /var/cache/nginx/acciones-auth
 ZONAS=/etc/nginx/conf.d/acciones-ud-zonas.conf
 RUTAS=/etc/nginx/snippets/acciones-ud.conf
-for f in "$ZONAS" "$RUTAS"; do
+DOCS=/etc/nginx/snippets/acciones-ud-docs.conf
+for f in "$ZONAS" "$RUTAS" "$DOCS"; do
   if sudo test -f "$f"; then sudo cp "$f" "$f.anterior"; fi
 done
 sudo install -m 644 "$ORIGEN/nginx/acciones-ud-zonas.conf" "$ZONAS"
 sudo install -m 644 "$ORIGEN/nginx/acciones-ud.conf" "$RUTAS"
+sudo install -m 644 "$ORIGEN/nginx/acciones-ud-docs.conf" "$DOCS"
 if ! sudo grep -q "include snippets/acciones-ud.conf;" "$NGINX_SITIO"; then
   sudo cp "$NGINX_SITIO" "$NGINX_SITIO.antes-acciones-ud"
   sudo sed -i '0,/server_name _;/s//server_name _;\n\n\tinclude snippets\/acciones-ud.conf;/' "$NGINX_SITIO"
@@ -38,12 +42,12 @@ if ! sudo grep -q "include snippets/acciones-ud.conf;" "$NGINX_SITIO"; then
 fi
 if ! sudo nginx -t; then
   echo "nginx -t falló: se restaura la configuración anterior" >&2
-  for f in "$ZONAS" "$RUTAS"; do
+  for f in "$ZONAS" "$RUTAS" "$DOCS"; do
     if sudo test -f "$f.anterior"; then sudo mv "$f.anterior" "$f"; fi
   done
   exit 1
 fi
-sudo rm -f "$ZONAS.anterior" "$RUTAS.anterior"
+sudo rm -f "$ZONAS.anterior" "$RUTAS.anterior" "$DOCS.anterior"
 sudo systemctl reload nginx
 
 # 4. Aplica cambios del compose a los servicios que ya tienen imagen.

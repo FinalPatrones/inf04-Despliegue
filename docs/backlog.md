@@ -6,12 +6,14 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 27-oct · Documentación OpenAPI por la IP pública: `nginx/acciones-ud-docs.conf` (`/ms01/docs/`, índice `/docs/`), instalada por `instalar.sh`; colección del gateway con el registro nuevo de ms01 (verificación del teléfono).
 - [x] 26-oct · `auth_request` a ms01 con caché, cabeceras `X-Usuario-*` y límite `acciones_auth` (S3-01, PV-06).
 - [x] 26-oct · `instalar.sh` restaura Nginx si `nginx -t` falla; ya no genera secretos.
 - [x] 26-oct · `Makefile`, `calidad.yml` y colección Postman del gateway.
 
 ## Pendiente
 
+- [ ] Sumar a `acciones-ud-docs.conf` cada ms# que publique su documentación (convención §10).
 - [ ] TLS con Let's Encrypt cuando se autorice el dominio (`DOMINIO_PUBLICO` en Infisical; el server_name lo pone inf05).
 - [ ] Mapear 500 de `auth_request` (ms01 caído) a 503 con un cuerpo JSON.
 - [ ] Autenticación del handshake de `/ws` en ms13.
