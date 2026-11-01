@@ -51,6 +51,7 @@ Cada servicio publica su puerto solo en `127.0.0.1`; la única entrada pública 
 | ms03 | 8103 | Gin | `/salud` | `/salud/ms03` |
 | ms04 | 8104 | Spring Boot | `/actuator/health` | `/salud/ms04` |
 | ms05 | 8105 | Django | `/salud` | `/salud/ms05` |
+| ms05-consumidor | — | Django (worker) | — (no HTTP) | — |
 | ms06 | 8106 | Spring Boot | `/actuator/health` | `/salud/ms06` |
 | ms07 | 8107 | Gin | `/salud` | `/salud/ms07` |
 | ms08 | 8108 | NestJS | `/salud` | `/salud/ms08` |
@@ -61,6 +62,37 @@ Cada servicio publica su puerto solo en `127.0.0.1`; la única entrada pública 
 | ms13 | 8113 | Gin | `/salud` | `/salud/ms13` |
 | ms14 | 8114 | Mojolicious | `/salud` | `/salud/ms14` |
 | frontend | 8100 | Angular + Nginx | `/salud` | `/salud/frontend` |
+
+### Workers de eventos (outbox/inbox, S3-03)
+
+Algunos servicios corren, además del servidor web, un **proceso aparte que consume
+eventos de RabbitMQ** (inf02). Es un contenedor extra que reutiliza la misma imagen del
+servicio pero sobrescribe el `command`; no publica puerto porque no atiende HTTP, y se
+reinicia con `unless-stopped`.
+
+El primero es **`ms05-consumidor`**: misma imagen `acciones-ud/ms05:latest`, con
+`command: ["python","manage.py","consumir_eventos"]`. Consume la cola `ms05.eventos`
+(vhost `/critico`) y procesa `UsuarioRegistrado` de forma idempotente (tabla `inbox`).
+Las migraciones (tablas `inbox`/`outbox` en db01) las aplica el servicio web `ms05` al
+arrancar (`MS05_MIGRAR=1`), no el worker, para no correrlas en paralelo.
+
+El CD de ms05 recrea ambos servicios en cada despliegue:
+
+```bash
+docker compose -f "$COMPOSE" up -d --no-deps ms05 ms05-consumidor
+```
+
+Operación:
+
+```bash
+# Logs del consumidor de eventos
+docker compose -f /srv/acciones-ud/despliegue/docker-compose.yml logs -f ms05-consumidor
+```
+
+Si RabbitMQ (inf02) está caído, el consumidor reintenta la conexión sin caerse y el
+publicador del lado que emite deja los eventos esperando en su tabla `outbox`; se
+publican al volver inf02. La guía completa del patrón está en el README de cada servicio
+(por ejemplo, `ms05-Ejecucion/README.md`).
 
 ### Enrutamiento público (inf01)
 
