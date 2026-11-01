@@ -76,10 +76,27 @@ services:
     <<: *django
     image: acciones-ud/ms05:latest
     container_name: acciones-ud-ms05
+    # Solo el servicio web aplica las migraciones (tablas inbox/outbox en db01).
+    environment:
+      DJANGO_DEBUG: "0"
+      DJANGO_ALLOWED_HOSTS: "*"
+      MS05_MIGRAR: "1"
     env_file:
       - { path: /srv/acciones-ud/config/ms05.env, required: false }
       - { path: /srv/acciones-ud/config/ms05.datos.env, required: false }
     ports: ["127.0.0.1:8105:8000"]
+
+  # Consumidor de eventos de ms05 (S3-03): mismo código/imagen que ms05, pero en
+  # vez del servidor web corre el consumidor del inbox contra inf02 (RabbitMQ).
+  # No publica puerto (no atiende HTTP) y no migra (de eso se encarga el web).
+  ms05-consumidor:
+    <<: *django
+    image: acciones-ud/ms05:latest
+    container_name: acciones-ud-ms05-consumidor
+    command: ["python", "manage.py", "consumir_eventos"]
+    env_file:
+      - { path: /srv/acciones-ud/config/ms05.env, required: false }
+      - { path: /srv/acciones-ud/config/ms05.datos.env, required: false }
 
   ms06:
     <<: *spring
