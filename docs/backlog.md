@@ -13,7 +13,8 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Pendiente
 
-- [ ] Sumar a `acciones-ud-docs.conf` cada ms# que publique su documentación (convención §10).
+- [x] 27-oct · `/ms08/docs/` en `acciones-ud-docs.conf` y enlace en el índice `/docs/`.
+- [ ] Sumar a `acciones-ud-docs.conf` cada ms# que publique su documentación (convención §10); van ms01 y ms08.
 - [ ] TLS con Let's Encrypt cuando se autorice el dominio (`DOMINIO_PUBLICO` en Infisical; el server_name lo pone inf05).
 - [ ] Mapear 500 de `auth_request` (ms01 caído) a 503 con un cuerpo JSON.
 - [ ] Autenticación del handshake de `/ws` en ms13.
