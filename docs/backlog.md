@@ -10,6 +10,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 - [x] 26-oct · `auth_request` a ms01 con caché, cabeceras `X-Usuario-*` y límite `acciones_auth` (S3-01, PV-06).
 - [x] 26-oct · `instalar.sh` restaura Nginx si `nginx -t` falla; ya no genera secretos.
 - [x] 26-oct · `Makefile`, `calidad.yml` y colección Postman del gateway.
+- [x] 02-nov · Documentación de ms03 publicada en `/ms03/docs/` y enlazada en el índice (rama `feat/inf04/inf01/documentacion-ms03`). Apunte `2026-11-02-documentacion-ms03.md`.
 
 ## Pendiente
 
