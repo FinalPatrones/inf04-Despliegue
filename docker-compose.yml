@@ -70,6 +70,11 @@ services:
     env_file:
       - { path: /srv/acciones-ud/config/ms04.env, required: false }
       - { path: /srv/acciones-ud/config/ms04.datos.env, required: false }
+    # Saga (S4-06): ms02, ms03 y ms06 por la red backend.
+    environment:
+      MS02_URL: http://ms02:8000
+      MS03_URL: http://ms03:8080
+      MS06_URL: http://ms06:8080
     ports: ["127.0.0.1:8104:8080"]
 
   ms05:
@@ -98,6 +103,17 @@ services:
       - { path: /srv/acciones-ud/config/ms05.env, required: false }
       - { path: /srv/acciones-ud/config/ms05.datos.env, required: false }
 
+  # Trabajador de ms05 (S4-07): crea las cuentas en Alpaca, envía y sigue las órdenes,
+  # refleja depósitos y retiros, y publica el outbox. Mismo código e imagen que ms05.
+  ms05-trabajador:
+    <<: *django
+    image: acciones-ud/ms05:latest
+    container_name: acciones-ud-ms05-trabajador
+    command: ["python", "manage.py", "trabajador"]
+    env_file:
+      - { path: /srv/acciones-ud/config/ms05.env, required: false }
+      - { path: /srv/acciones-ud/config/ms05.datos.env, required: false }
+
   ms06:
     <<: *spring
     image: acciones-ud/ms06:latest
@@ -105,6 +121,10 @@ services:
     env_file:
       - { path: /srv/acciones-ud/config/ms06.env, required: false }
       - { path: /srv/acciones-ud/config/ms06.datos.env, required: false }
+    # OTP de depósitos y retiros (ms01) y precios para el portafolio (ms03).
+    environment:
+      MS01_URL: http://ms01:8080
+      MS03_URL: http://ms03:8080
     ports: ["127.0.0.1:8106:8080"]
 
   ms07:
