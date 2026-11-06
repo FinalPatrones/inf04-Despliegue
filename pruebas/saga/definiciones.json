@@ -1,0 +1,23 @@
+{
+  "users": [{"name": "app", "password": "app", "tags": "administrator"}],
+  "vhosts": [{"name": "/critico"}],
+  "permissions": [{"user": "app", "vhost": "/critico", "configure": ".*", "write": ".*", "read": ".*"}],
+  "exchanges": [{"name": "acciones.eventos", "vhost": "/critico", "type": "topic", "durable": true,
+                 "auto_delete": false, "internal": false, "arguments": {}}],
+  "queues": [
+    {"name": "ms04.eventos", "vhost": "/critico", "durable": true, "auto_delete": false, "arguments": {}},
+    {"name": "ms05.eventos", "vhost": "/critico", "durable": true, "auto_delete": false, "arguments": {}},
+    {"name": "ms06.eventos", "vhost": "/critico", "durable": true, "auto_delete": false, "arguments": {}}
+  ],
+  "bindings": [
+    {"source": "acciones.eventos", "vhost": "/critico", "destination": "ms04.eventos", "destination_type": "queue", "routing_key": "OrdenEjecutada", "arguments": {}},
+    {"source": "acciones.eventos", "vhost": "/critico", "destination": "ms04.eventos", "destination_type": "queue", "routing_key": "OrdenEjecucionParcial", "arguments": {}},
+    {"source": "acciones.eventos", "vhost": "/critico", "destination": "ms04.eventos", "destination_type": "queue", "routing_key": "OrdenRechazada", "arguments": {}},
+    {"source": "acciones.eventos", "vhost": "/critico", "destination": "ms05.eventos", "destination_type": "queue", "routing_key": "OrdenLista", "arguments": {}},
+    {"source": "acciones.eventos", "vhost": "/critico", "destination": "ms05.eventos", "destination_type": "queue", "routing_key": "FondosDepositados", "arguments": {}},
+    {"source": "acciones.eventos", "vhost": "/critico", "destination": "ms06.eventos", "destination_type": "queue", "routing_key": "OrdenEjecutada", "arguments": {}},
+    {"source": "acciones.eventos", "vhost": "/critico", "destination": "ms06.eventos", "destination_type": "queue", "routing_key": "OrdenEjecucionParcial", "arguments": {}},
+    {"source": "acciones.eventos", "vhost": "/critico", "destination": "ms06.eventos", "destination_type": "queue", "routing_key": "OrdenRechazada", "arguments": {}},
+    {"source": "acciones.eventos", "vhost": "/critico", "destination": "ms06.eventos", "destination_type": "queue", "routing_key": "OrdenCancelada", "arguments": {}}
+  ]
+}

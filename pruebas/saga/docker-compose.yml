@@ -1,0 +1,102 @@
+# S4-12 · Prueba de punta a punta de la saga de compra y venta (make saga en inf04).
+# Servicios reales: db (PostgreSQL), redis, rabbit (inf02 con /critico, exchange, colas y
+# bindings de la saga), ms04, ms06 y ms05 (web, consumidor y trabajador con el bróker
+# simulado). ms02 y ms03 se reemplazan por un stub con el mercado abierto y precio fijo:
+# no son parte de la saga y así la prueba no depende del horario ni de Alpaca.
+# Variables: MS04_JAR, MS06_JAR (jars ya compilados) y la imagen acciones-ud/ms05:saga.
+name: saga-acciones-ud
+
+x-java: &java
+  image: eclipse-temurin:17-jre
+  command: ["java", "-jar", "/app.jar"]
+  depends_on:
+    db: { condition: service_healthy }
+    rabbit: { condition: service_healthy }
+
+x-ms05: &ms05
+  image: acciones-ud/ms05:saga
+  environment: &ms05-env
+    DATABASE_URL: postgresql://postgres:saga@db:5432/bd_ejecucion
+    RABBITMQ_URL_CRITICO: amqp://app:app@rabbit:5672/%2Fcritico
+    BROKER_CUENTAS_BACKEND: falso
+    DJANGO_SECRET_KEY: prueba-saga-no-es-secreta
+    DJANGO_ALLOWED_HOSTS: "*"
+    DJANGO_DEBUG: "0"
+  depends_on:
+    ms05: { condition: service_healthy }
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_PASSWORD: saga }
+    volumes: ["./bases.sql:/docker-entrypoint-initdb.d/bases.sql:ro,z"]
+    ports: ["127.0.0.1:55432:5432"]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "postgres"], interval: 2s, retries: 30 }
+
+  redis:
+    image: redis:8-alpine
+
+  rabbit:
+    # Las definiciones (vhost /critico, usuario, exchange, colas y bindings) las importa
+    # saga.sh con rabbitmqctl: montar archivos en /etc/rabbitmq rompe el arranque.
+    image: rabbitmq:4-management-alpine
+    # Prueba de puerto: rabbitmq-diagnostics corre como root y, si crea .erlang.cookie antes que
+    # el servidor, este no puede leerla y se cae (eacces).
+    healthcheck: { test: ["CMD-SHELL", "nc -z 127.0.0.1 5672"], interval: 3s, retries: 40, start_period: 5s }
+
+  stub:
+    image: python:3.13-slim
+    command: ["python", "/stub_mercado.py"]
+    volumes: ["./stub_mercado.py:/stub_mercado.py:ro,z"]
+
+  ms06:
+    <<: *java
+    volumes: ["${MS06_JAR}:/app.jar:ro,z"]
+    environment:
+      JDBC_DATABASE_URL: jdbc:postgresql://db:5432/bd_portafolio
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: saga
+      REDIS_CACHE_URL: redis://redis:6379/0
+      MS03_URL: http://stub:8000
+      RABBITMQ_HOST: rabbit
+      RABBITMQ_USER: app
+      RABBITMQ_PASSWORD: app
+    ports: ["127.0.0.1:58106:8080"]
+    healthcheck: { test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8080'"], interval: 3s, retries: 60 }
+
+  ms04:
+    <<: *java
+    volumes: ["${MS04_JAR}:/app.jar:ro,z"]
+    environment:
+      JDBC_DATABASE_URL: jdbc:postgresql://db:5432/bd_ordenes
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: saga
+      MS02_URL: http://stub:8000
+      MS03_URL: http://stub:8000
+      MS06_URL: http://ms06:8080
+      RABBITMQ_HOST: rabbit
+      RABBITMQ_USER: app
+      RABBITMQ_PASSWORD: app
+    ports: ["127.0.0.1:58104:8080"]
+    healthcheck: { test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8080'"], interval: 3s, retries: 60 }
+
+  ms05:
+    image: acciones-ud/ms05:saga
+    environment:
+      <<: *ms05-env
+      MS05_MIGRAR: "1"
+    depends_on:
+      db: { condition: service_healthy }
+      rabbit: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/salud')"]
+      interval: 3s
+      retries: 40
+
+  ms05-consumidor:
+    <<: *ms05
+    command: ["python", "manage.py", "consumir_eventos"]
+
+  ms05-trabajador:
+    <<: *ms05
+    command: ["python", "manage.py", "trabajador", "--intervalo", "0.5"]
