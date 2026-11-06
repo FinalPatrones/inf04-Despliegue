@@ -215,6 +215,10 @@ services:
     image: acciones-ud/frontend:latest
     container_name: acciones-ud-frontend
     mem_limit: 32m
+    # TELEGRAM_ACTIVO (Infisical /compartidos), que inf05 escribe en frontend.env sin
+    # ningún secreto. El contenedor lo publica en /config.json al arrancar.
+    env_file:
+      - { path: /srv/acciones-ud/config/frontend.env, required: false }
     # Solo estáticos: no necesita las bases ni inf02.
     networks: [backend]
     ports: ["127.0.0.1:8100:8080"]
