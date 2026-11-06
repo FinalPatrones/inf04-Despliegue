@@ -141,6 +141,9 @@ services:
     image: acciones-ud/ms08:latest
     container_name: acciones-ud-ms08
     mem_limit: 192m
+    environment:
+      # Red backend interna; el bot de Telegram completa aquí la vinculación.
+      MS01_URL: http://ms01:8080
     env_file:
       - { path: /srv/acciones-ud/config/ms08.env, required: false }
       - { path: /srv/acciones-ud/config/ms08.datos.env, required: false }
