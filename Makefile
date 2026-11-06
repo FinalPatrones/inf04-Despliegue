@@ -16,7 +16,7 @@ MONTAJES = -v "$(CURDIR)/nginx/acciones-ud-zonas.conf:/etc/nginx/conf.d/acciones
            -v "$(CURDIR)/nginx/acciones-ud-docs.conf:/etc/nginx/snippets/acciones-ud-docs.conf:ro,z" \
            -v "$(CURDIR)/pruebas/servidor.conf:/etc/nginx/conf.d/default.conf:ro,z"
 
-.PHONY: calidad compose nginx-t shellcheck yamllint gateway gateway-parar integracion
+.PHONY: calidad compose nginx-t shellcheck yamllint gateway gateway-parar integracion saga
 
 calidad: compose nginx-t shellcheck yamllint
 
@@ -42,3 +42,8 @@ integracion:
 	npx -y newman run postman/inf01-gateway.postman_collection.json -e postman/local.postman_environment.json \
 		--env-var baseUrl=$(BASE_URL) --env-var ms08Url=$(MS08_URL) --env-var codigoManual=$(CODIGO) \
 		--env-var codigoVerificacionManual=$(CODIGO_VERIFICACION)
+
+# S4-12 · Prueba de punta a punta de la saga de compra y venta con confirmación < 5 s.
+# Necesita los repos ms04-Ordenes, ms05-Ejecucion y ms06-PortafolioFondos al lado de este.
+saga:
+	pruebas/saga/saga.sh

@@ -139,3 +139,10 @@ docker compose -f /srv/acciones-ud/despliegue/docker-compose.yml logs -f ms04
 
 # Redesplegar un servicio sin push: Actions ▸ CD ▸ Run workflow en su repo
 ```
+
+
+## Prueba de punta a punta de la saga (S4-12)
+
+`make saga` compila ms04 y ms06, construye ms05 y levanta la saga en contenedores locales con el
+bróker simulado; verifica compra, liquidación, venta, rechazo y que la confirmación MARKET tarde
+menos de 5 s (RNF-02). Ver `docs/apuntes/2026-11-06-prueba-saga-punta-a-punta.md`.
