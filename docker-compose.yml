@@ -141,6 +141,9 @@ services:
     image: acciones-ud/ms08:latest
     container_name: acciones-ud-ms08
     mem_limit: 192m
+    environment:
+      # Red backend interna; el bot de Telegram completa aquí la vinculación.
+      MS01_URL: http://ms01:8080
     env_file:
       - { path: /srv/acciones-ud/config/ms08.env, required: false }
       - { path: /srv/acciones-ud/config/ms08.datos.env, required: false }
@@ -215,6 +218,10 @@ services:
     image: acciones-ud/frontend:latest
     container_name: acciones-ud-frontend
     mem_limit: 32m
+    # TELEGRAM_ACTIVO (Infisical /compartidos), que inf05 escribe en frontend.env sin
+    # ningún secreto. El contenedor lo publica en /config.json al arrancar.
+    env_file:
+      - { path: /srv/acciones-ud/config/frontend.env, required: false }
     # Solo estáticos: no necesita las bases ni inf02.
     networks: [backend]
     ports: ["127.0.0.1:8100:8080"]

@@ -6,6 +6,8 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 05-nov · `MS01_URL` en ms08, para que el bot de Telegram complete la vinculación con ms01.
+- [x] 05-nov · El servicio `frontend` carga `frontend.env` (solo valores públicos, como `TELEGRAM_ACTIVO`). Apunte `2026-11-05-frontend-env.md`.
 - [x] 27-oct · Documentación OpenAPI por la IP pública: `nginx/acciones-ud-docs.conf` (`/ms01/docs/`, índice `/docs/`), instalada por `instalar.sh`; colección del gateway con el registro nuevo de ms01 (verificación del teléfono).
 - [x] 26-oct · `auth_request` a ms01 con caché, cabeceras `X-Usuario-*` y límite `acciones_auth` (S3-01, PV-06).
 - [x] 26-oct · `instalar.sh` restaura Nginx si `nginx -t` falla; ya no genera secretos.
