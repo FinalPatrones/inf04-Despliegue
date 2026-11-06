@@ -33,3 +33,9 @@ depende del horario ni de Alpaca. Compila los repos hermanos (`REPOS`) y al fina
 ## Pendiente
 Repetir contra la VPS con el mercado abierto y Alpaca sandbox (necesita la cuenta del bróker
 creada por ms05 PR #4).
+
+## SonarQube (PR #9)
+"Using HTTP protocol is insecure" en `stub_mercado.py` (línea del servidor). Se marca con
+`# NOSONAR` y su justificación: el stub solo corre en la red de Docker de la prueba local, imita a
+ms02/ms03 que en la red backend también usan HTTP (el TLS termina en inf01) y servirlo por HTTPS
+obligaría a ms04 y ms06 a confiar en un certificado de prueba.

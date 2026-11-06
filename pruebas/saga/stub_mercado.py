@@ -47,4 +47,7 @@ class Manejador(BaseHTTPRequestHandler):
         pass
 
 
-ThreadingHTTPServer(('0.0.0.0', 8000), Manejador).serve_forever()
+# HTTP sin TLS a propósito: el stub solo existe en la red de Docker de la prueba local (nunca se
+# despliega) e imita a ms02 y ms03, que en la red backend también hablan HTTP; el TLS termina en
+# inf01. Servirlo por HTTPS obligaría a ms04 y ms06 a confiar en un certificado de prueba.
+ThreadingHTTPServer(('0.0.0.0', 8000), Manejador).serve_forever()  # NOSONAR
