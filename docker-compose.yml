@@ -158,6 +158,18 @@ services:
       - { path: /srv/acciones-ud/config/ms09.datos.env, required: false }
     ports: ["127.0.0.1:8109:8000"]
 
+  # Consumidor de ms09 (S5-03): registra todos los eventos de /soporte en la cadena
+  # de auditoría de db06. Mismo código e imagen que ms09. Debe haber UNO solo: es el
+  # único escritor de la cadena de hashes (no escalar con --scale).
+  ms09-consumidor:
+    <<: *django
+    image: acciones-ud/ms09:latest
+    container_name: acciones-ud-ms09-consumidor
+    command: ["python", "manage.py", "consumir_eventos"]
+    env_file:
+      - { path: /srv/acciones-ud/config/ms09.env, required: false }
+      - { path: /srv/acciones-ud/config/ms09.datos.env, required: false }
+
   ms10:
     <<: *django
     image: acciones-ud/ms10:latest
