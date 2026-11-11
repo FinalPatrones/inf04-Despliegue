@@ -56,6 +56,7 @@ Cada servicio publica su puerto solo en `127.0.0.1`; la única entrada pública 
 | ms07 | 8107 | Gin | `/salud` | `/salud/ms07` |
 | ms08 | 8108 | NestJS | `/salud` | `/salud/ms08` |
 | ms09 | 8109 | Django | `/salud` | `/salud/ms09` |
+| ms09-consumidor | — | Django (worker) | — (no HTTP) | — |
 | ms10 | 8110 | Django | `/salud` | `/salud/ms10` |
 | ms11 | 8111 | Rails | `/up` | `/salud/ms11` |
 | ms12 | 8112 | Django | `/salud` | `/salud/ms12` |
@@ -88,6 +89,11 @@ Operación:
 # Logs del consumidor de eventos
 docker compose -f /srv/acciones-ud/despliegue/docker-compose.yml logs -f ms05-consumidor
 ```
+
+**`ms09-consumidor`** (S5-03) sigue el mismo patrón con la imagen `acciones-ud/ms09:latest`:
+consume `ms09.eventos` (vhost `/soporte`, todos los eventos) y los registra en la cadena de
+auditoría de db06 Elasticsearch. Debe correr **un solo** contenedor: es el único escritor de
+la cadena de hashes. El CD de ms09 recrea `ms09` y `ms09-consumidor`.
 
 Si RabbitMQ (inf02) está caído, el consumidor reintenta la conexión sin caerse y el
 publicador del lado que emite deja los eventos esperando en su tabla `outbox`; se
