@@ -222,6 +222,10 @@ services:
       - { path: /srv/acciones-ud/config/ms14.env, required: false }
       - { path: /srv/acciones-ud/config/ms14.datos.env, required: false }
     ports: ["127.0.0.1:8114:3000"]
+    # db15: logs planos diarios ({servicio}/{servicio}-AAAA-MM-DD.log), solo lectura. Los
+    # escribe cada hora el timer acciones-ud-logs-diarios (rol observabilidad de inf05).
+    volumes:
+      - /srv/acciones-ud/logs:/srv/acciones-ud/logs:ro
 
   # Aplicación web (repo FinalPatrones/FrontEnd): estáticos de Angular en Nginx.
   # El Nginx del host reenvía location / aquí (rol nginx de inf05-Ansible).
