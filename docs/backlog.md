@@ -6,6 +6,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 12-nov · ms14 monta db15 (`/srv/acciones-ud/logs`) en solo lectura; los archivos diarios los escribe el timer `acciones-ud-logs-diarios` de inf05 (AUD-176). Rama `feat/inf04/despliegue/ms14-lee-db15`.
 - [x] 12-nov · `ms09-publicador` (outbox de ms09 a `/critico`: `UsuarioRestringido` y `RestriccionLevantada`, S5-16) y `MS09_MIGRAR=1` en el web de ms09.
 - [x] 05-nov · `MS01_URL` en ms08, para que el bot de Telegram complete la vinculación con ms01.
 - [x] 05-nov · El servicio `frontend` carga `frontend.env` (solo valores públicos, como `TELEGRAM_ACTIVO`). Apunte `2026-11-05-frontend-env.md`.
@@ -22,4 +23,4 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 - [ ] TLS con Let's Encrypt cuando se autorice el dominio (`DOMINIO_PUBLICO` en Infisical; el server_name lo pone inf05).
 - [ ] Mapear 500 de `auth_request` (ms01 caído) a 503 con un cuerpo JSON.
 - [ ] Autenticación del handshake de `/ws` en ms13.
-- [ ] Logs en db15 cuando se defina el formato con ms14.
+- [x] 12-nov · Logs en db15: los genera inf05 (timer horario desde la salida de Docker) y ms14 los monta en solo lectura.
