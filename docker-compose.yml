@@ -218,15 +218,33 @@ services:
     container_name: acciones-ud-ms11
     mem_limit: 256m
     environment:
-      # Sin db01 todavía: no preparar la base al arrancar. Sin TLS todavía: no forzar HTTPS.
-      RAILS_DB_PREPARE: "false"
+      # Solo el servicio web migra bd_suscripciones al arrancar (db:prepare). TLS lo
+      # termina inf01: Rails no fuerza HTTPS.
+      RAILS_DB_PREPARE: "true"
       RAILS_FORCE_SSL: "false"
       RAILS_ASSUME_SSL: "false"
       RAILS_LOG_TO_STDOUT: "1"
+    # STRIPE_SECRET_KEY, STRIPE_PUBLIC_KEY y STRIPE_WEBHOOK_SECRET llegan en ms11.env
+    # (Infisical prod /ms11, rol secretos_servicios de inf05).
     env_file:
       - { path: /srv/acciones-ud/config/ms11.env, required: false }
       - { path: /srv/acciones-ud/config/ms11.datos.env, required: false }
     ports: ["127.0.0.1:8111:3000"]
+
+  # Publicador del outbox de ms11 (AUD-167): SuscripcionActivada, SuscripcionCancelada y
+  # PagoFallido de bd_suscripciones a /critico; el Shovel los copia a /soporte. Misma
+  # imagen que ms11; no atiende HTTP ni migra.
+  ms11-publicador:
+    <<: *servicio
+    image: acciones-ud/ms11:latest
+    container_name: acciones-ud-ms11-publicador
+    mem_limit: 160m
+    command: ["./bin/rails", "outbox:publicar"]
+    environment:
+      RAILS_LOG_TO_STDOUT: "1"
+    env_file:
+      - { path: /srv/acciones-ud/config/ms11.env, required: false }
+      - { path: /srv/acciones-ud/config/ms11.datos.env, required: false }
 
   ms12:
     <<: *django
