@@ -54,6 +54,21 @@ services:
       - { path: /srv/acciones-ud/config/ms02.datos.env, required: false }
     ports: ["127.0.0.1:8102:8000"]
 
+  # Publicador del outbox de ms02 (S6-04, AUD-170): lleva HorarioMercadoCambiado de db01
+  # (bd_mercados) a /critico, donde lo consume ms04; el Shovel lo copia a /soporte (ms08,
+  # ms09). Misma imagen; sin el entrypoint de ms02 para no correr migrate en paralelo con
+  # el servicio web (si la tabla aún no existe, el comando reintenta cada 5 s).
+  ms02-publicador:
+    <<: *django
+    image: acciones-ud/ms02:latest
+    container_name: acciones-ud-ms02-publicador
+    mem_limit: 128m
+    entrypoint: []
+    command: ["python", "manage.py", "publicar_outbox"]
+    env_file:
+      - { path: /srv/acciones-ud/config/ms02.env, required: false }
+      - { path: /srv/acciones-ud/config/ms02.datos.env, required: false }
+
   ms03:
     <<: *gin
     image: acciones-ud/ms03:latest

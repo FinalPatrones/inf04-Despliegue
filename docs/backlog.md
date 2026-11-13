@@ -6,6 +6,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 13-nov · **AUD-170/AUD-168:** contenedor `ms02-publicador` (outbox de ms02 a `/critico`: `HorarioMercadoCambiado`) y reenvío de `X-Usuario-Premium` desde `/auth/verificar` de ms01 a los servicios (política premium de ms07). Rama `feat/inf04/despliegue/ms02-publicador-y-premium`. Apunte `2026-11-13-ms02-publicador-y-premium.md`.
 - [x] 13-nov · **AUD-167:** `ms11-publicador` (outbox de ms11 a `/critico`), `RAILS_DB_PREPARE=true` en ms11 (bd_suscripciones ya existe) y `/ms11/docs/` en la documentación por IP. Rama `feat/inf04/despliegue/ms11-stripe`.
 - [x] 12-nov · **AUD-174:** contenedor `ms10-consumidor` (proyecta `ms10.eventos` en `bd_reportes`, `MS10_MIGRAR=0`) y `/ms10/docs/` en la documentación por IP. Rama `feat/inf04/despliegue/ms10-consumidor`.
 - [x] 12-nov · ms14 monta db15 (`/srv/acciones-ud/logs`) en solo lectura; los archivos diarios los escribe el timer `acciones-ud-logs-diarios` de inf05 (AUD-176). Rama `feat/inf04/despliegue/ms14-lee-db15`.
