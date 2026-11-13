@@ -197,6 +197,21 @@ services:
       - { path: /srv/acciones-ud/config/ms10.datos.env, required: false }
     ports: ["127.0.0.1:8110:8000"]
 
+  # Consumidor de ms10.eventos (/soporte): proyecta los eventos en bd_reportes (AUD-174).
+  # Misma imagen; no migra (lo hace el servicio web al arrancar).
+  ms10-consumidor:
+    <<: *django
+    image: acciones-ud/ms10:latest
+    container_name: acciones-ud-ms10-consumidor
+    command: ["python", "manage.py", "consumir_eventos"]
+    environment:
+      DJANGO_DEBUG: "0"
+      DJANGO_ALLOWED_HOSTS: "*"
+      MS10_MIGRAR: "0"
+    env_file:
+      - { path: /srv/acciones-ud/config/ms10.env, required: false }
+      - { path: /srv/acciones-ud/config/ms10.datos.env, required: false }
+
   ms11:
     <<: *servicio
     image: acciones-ud/ms11:latest

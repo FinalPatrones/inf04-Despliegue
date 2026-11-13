@@ -6,6 +6,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 12-nov · **AUD-174:** contenedor `ms10-consumidor` (proyecta `ms10.eventos` en `bd_reportes`, `MS10_MIGRAR=0`) y `/ms10/docs/` en la documentación por IP. Rama `feat/inf04/despliegue/ms10-consumidor`.
 - [x] 12-nov · ms14 monta db15 (`/srv/acciones-ud/logs`) en solo lectura; los archivos diarios los escribe el timer `acciones-ud-logs-diarios` de inf05 (AUD-176). Rama `feat/inf04/despliegue/ms14-lee-db15`.
 - [x] 12-nov · `ms09-publicador` (outbox de ms09 a `/critico`: `UsuarioRestringido` y `RestriccionLevantada`, S5-16) y `MS09_MIGRAR=1` en el web de ms09.
 - [x] 05-nov · `MS01_URL` en ms08, para que el bot de Telegram complete la vinculación con ms01.
