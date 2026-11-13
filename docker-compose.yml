@@ -153,6 +153,11 @@ services:
     <<: *django
     image: acciones-ud/ms09:latest
     container_name: acciones-ud-ms09
+    # Solo el servicio web aplica las migraciones (restricciones y outbox en db01, S5-16).
+    environment:
+      DJANGO_DEBUG: "0"
+      DJANGO_ALLOWED_HOSTS: "*"
+      MS09_MIGRAR: "1"
     env_file:
       - { path: /srv/acciones-ud/config/ms09.env, required: false }
       - { path: /srv/acciones-ud/config/ms09.datos.env, required: false }
@@ -166,6 +171,19 @@ services:
     image: acciones-ud/ms09:latest
     container_name: acciones-ud-ms09-consumidor
     command: ["python", "manage.py", "consumir_eventos"]
+    env_file:
+      - { path: /srv/acciones-ud/config/ms09.env, required: false }
+      - { path: /srv/acciones-ud/config/ms09.datos.env, required: false }
+
+  # Publicador del outbox de ms09 (S5-16): lleva UsuarioRestringido y RestriccionLevantada
+  # de db01 (bd_cumplimiento) a /critico, donde los consumen ms01 y ms04; el Shovel los
+  # copia a /soporte. Mismo código e imagen que ms09; no atiende HTTP ni migra.
+  ms09-publicador:
+    <<: *django
+    image: acciones-ud/ms09:latest
+    container_name: acciones-ud-ms09-publicador
+    mem_limit: 128m
+    command: ["python", "manage.py", "publicar_outbox"]
     env_file:
       - { path: /srv/acciones-ud/config/ms09.env, required: false }
       - { path: /srv/acciones-ud/config/ms09.datos.env, required: false }
