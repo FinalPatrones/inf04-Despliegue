@@ -57,6 +57,7 @@ Cada servicio publica su puerto solo en `127.0.0.1`; la única entrada pública 
 | ms08 | 8108 | NestJS | `/salud` | `/salud/ms08` |
 | ms09 | 8109 | Django | `/salud` | `/salud/ms09` |
 | ms09-consumidor | — | Django (worker) | — (no HTTP) | — |
+| ms09-publicador | — | Django (worker) | — (no HTTP) | — |
 | ms10 | 8110 | Django | `/salud` | `/salud/ms10` |
 | ms11 | 8111 | Rails | `/up` | `/salud/ms11` |
 | ms12 | 8112 | Django | `/salud` | `/salud/ms12` |
@@ -93,7 +94,14 @@ docker compose -f /srv/acciones-ud/despliegue/docker-compose.yml logs -f ms05-co
 **`ms09-consumidor`** (S5-03) sigue el mismo patrón con la imagen `acciones-ud/ms09:latest`:
 consume `ms09.eventos` (vhost `/soporte`, todos los eventos) y los registra en la cadena de
 auditoría de db06 Elasticsearch. Debe correr **un solo** contenedor: es el único escritor de
-la cadena de hashes. El CD de ms09 recrea `ms09` y `ms09-consumidor`.
+la cadena de hashes.
+
+**`ms09-publicador`** (S5-16) publica el outbox de ms09 (`UsuarioRestringido` y
+`RestriccionLevantada`, en db01 `bd_cumplimiento`) directo en `/critico`, con el usuario
+`ms09` de inf02, que ya tiene permiso de escritura en `acciones.eventos` de ese vhost. El web
+`ms09` aplica las migraciones al arrancar (`MS09_MIGRAR=1`). El CD de ms09 recrea `ms09`,
+`ms09-consumidor` y `ms09-publicador`, así que este compose debe estar en la VPS antes del
+primer despliegue de ms09 con el publicador.
 
 Si RabbitMQ (inf02) está caído, el consumidor reintenta la conexión sin caerse y el
 publicador del lado que emite deja los eventos esperando en su tabla `outbox`; se
