@@ -48,6 +48,7 @@ Cada servicio publica su puerto solo en `127.0.0.1`; la única entrada pública 
 |---|---|---|---|---|
 | ms01 | 8101 | Spring Boot | `/actuator/health` | `/salud/ms01` |
 | ms02 | 8102 | Django | `/salud` | `/salud/ms02` |
+| ms02-publicador | — | Django (worker) | — (no HTTP) | — |
 | ms03 | 8103 | Gin | `/salud` | `/salud/ms03` |
 | ms04 | 8104 | Spring Boot | `/actuator/health` | `/salud/ms04` |
 | ms05 | 8105 | Django | `/salud` | `/salud/ms05` |
@@ -96,6 +97,12 @@ consume `ms09.eventos` (vhost `/soporte`, todos los eventos) y los registra en l
 auditoría de db06 Elasticsearch. Debe correr **un solo** contenedor: es el único escritor de
 la cadena de hashes.
 
+**`ms02-publicador`** (S6-04, AUD-170) publica el outbox de ms02 (`HorarioMercadoCambiado`,
+en db01 `bd_mercados`) en `/critico`, donde lo consume ms04 (pasa a En Revisión las órdenes en
+cola); el Shovel lo copia a `/soporte` para ms08 y ms09. Usa el usuario `ms02` de inf02, que
+ya publica en `/critico`. Corre **sin el entrypoint** de ms02 (`entrypoint: []`) para no
+ejecutar `migrate` a la vez que el web; si la tabla `outbox` aún no existe, reintenta cada 5 s.
+
 **`ms09-publicador`** (S5-16) publica el outbox de ms09 (`UsuarioRestringido` y
 `RestriccionLevantada`, en db01 `bd_cumplimiento`) directo en `/critico`, con el usuario
 `ms09` de inf02, que ya tiene permiso de escritura en `acciones.eventos` de ese vhost. El web
@@ -112,7 +119,7 @@ publican al volver inf02. La guía completa del patrón está en el README de ca
 
 `/api/<ruta>` llega al servicio como `/<ruta>`.
 
-**Validación del JWT (PV-06):** toda ruta `/api/*` salvo las de autenticación hace `auth_request` a `GET /auth/verificar` de ms01 (respuesta 204 cacheada 30 s por token). Con token válido el servicio recibe `X-Usuario-Id`, `X-Usuario-Roles` y `X-Usuario-Estado`; sin token, vencido o alterado, Nginx responde **401** sin llegar al servicio. Esas cabeceras siempre las escribe Nginx: lo que envíe el cliente se descarta (también en rutas públicas y en `/ws`). Son públicas solo `POST /api/auth/registro`, `/api/auth/login`, `/api/auth/mfa/verificar` (límite `acciones_auth`: 30/min por IP, ráfaga 10), el resto de `/api/auth/*` (ms01 valida su propio token), `/.well-known/jwks.json`, `/salud/*` y `/webhooks/*`. `/api/auth/verificar` responde 404 desde fuera. Un servicio puede confiar en `X-Usuario-*` porque solo es alcanzable por Nginx o por la red `backend`.
+**Validación del JWT (PV-06):** toda ruta `/api/*` salvo las de autenticación hace `auth_request` a `GET /auth/verificar` de ms01 (respuesta 204 cacheada 30 s por token). Con token válido el servicio recibe `X-Usuario-Id`, `X-Usuario-Roles`, `X-Usuario-Estado` y `X-Usuario-Premium` (`true`/`false`, claim del JWT; desde el 13-nov, para la política premium de ms07); sin token, vencido o alterado, Nginx responde **401** sin llegar al servicio. Esas cabeceras siempre las escribe Nginx: lo que envíe el cliente se descarta (también en rutas públicas y en `/ws`). Son públicas solo `POST /api/auth/registro`, `/api/auth/login`, `/api/auth/mfa/verificar` (límite `acciones_auth`: 30/min por IP, ráfaga 10), el resto de `/api/auth/*` (ms01 valida su propio token), `/.well-known/jwks.json`, `/salud/*` y `/webhooks/*`. `/api/auth/verificar` responde 404 desde fuera. Un servicio puede confiar en `X-Usuario-*` porque solo es alcanzable por Nginx o por la red `backend`.
 
 Las rutas `/api/admin/<recurso>` se reparten por recurso (por ejemplo `/api/admin/usuarios` → ms01, `/api/admin/tuberia` → ms14). `/interno/*` responde 404. `/ws` va a ms13 con upgrade a WebSocket. Todo lo demás (`location /`, definido por inf05-Ansible) va al `frontend` en `127.0.0.1:8100`. Ver la tabla completa en [`nginx/acciones-ud.conf`](nginx/acciones-ud.conf).
 
