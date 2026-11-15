@@ -288,10 +288,16 @@ services:
       - { path: /srv/acciones-ud/config/ms14.env, required: false }
       - { path: /srv/acciones-ud/config/ms14.datos.env, required: false }
     ports: ["127.0.0.1:8114:3000"]
+    # Estado de la tubería y salida (outbox) de AlarmaTecnica en db22: sobrevive a la
+    # recreación del contenedor (S6-10b). La tubería corre sola cada 15 min (MOJO_MODE
+    # production); MS14_CADA_SEGUNDOS en Infisical /ms14 lo cambia.
+    environment:
+      MS14_ESTADO: /var/lib/ms14/estado.json
     # db15: logs planos diarios ({servicio}/{servicio}-AAAA-MM-DD.log), solo lectura. Los
     # escribe cada hora el timer acciones-ud-logs-diarios (rol observabilidad de inf05).
     volumes:
       - /srv/acciones-ud/logs:/srv/acciones-ud/logs:ro
+      - ms14_estado:/var/lib/ms14
 
   # Aplicación web (repo FinalPatrones/FrontEnd): estáticos de Angular en Nginx.
   # El Nginx del host reenvía location / aquí (rol nginx de inf05-Ansible).
@@ -315,3 +321,8 @@ networks:
   datos:
     name: acciones-ud-datos
     external: true
+
+volumes:
+  # db22: estado de ms14 (historial de la tubería y outbox de AlarmaTecnica).
+  ms14_estado:
+    name: acciones-ud-ms14-estado
