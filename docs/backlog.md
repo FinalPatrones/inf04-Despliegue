@@ -6,6 +6,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 15-nov · `ms02-planificador-1` y `-2` (S5-07, AUD-162): `python manage.py planificador` con líder único por `lock:scheduler-mercados` en db05; sin entrypoint de migraciones, 128 MB, `stop_grace_period: 15s`. Probado con 2 réplicas reales (ver ms02 `docs/apuntes/2026-11-15-planificador-dos-replicas.md`). Rama `feat/inf04/mercados/ms02-planificador`.
 - [x] 15-nov · ms14: volumen db22 (`acciones-ud-ms14-estado`) y `MS14_ESTADO` para el estado y el outbox de `AlarmaTecnica` (AUD-207). Rama `feat/inf04/despliegue/ms14-estado-db22`.
 - [x] 13-nov · **AUD-170/AUD-168:** contenedor `ms02-publicador` (outbox de ms02 a `/critico`: `HorarioMercadoCambiado`) y reenvío de `X-Usuario-Premium` desde `/auth/verificar` de ms01 a los servicios (política premium de ms07). Rama `feat/inf04/despliegue/ms02-publicador-y-premium`. Apunte `2026-11-13-ms02-publicador-y-premium.md`.
 - [x] 13-nov · **AUD-167:** `ms11-publicador` (outbox de ms11 a `/critico`), `RAILS_DB_PREPARE=true` en ms11 (bd_suscripciones ya existe) y `/ms11/docs/` en la documentación por IP. Rama `feat/inf04/despliegue/ms11-stripe`.
