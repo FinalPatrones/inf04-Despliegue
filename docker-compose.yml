@@ -69,6 +69,28 @@ services:
       - { path: /srv/acciones-ud/config/ms02.env, required: false }
       - { path: /srv/acciones-ud/config/ms02.datos.env, required: false }
 
+  # Planificador de ms02 (S5-07, AUD-162): anuncia MercadoAbierto y MercadoCerrado. Dos
+  # réplicas; solo la que tiene lock:scheduler-mercados en db05 (REDIS_STATE_URL, en
+  # ms02.datos.env) escribe los eventos en el outbox, y ms02-publicador los lleva a
+  # /critico (ms04.eventos). Si el líder cae, el lock vence (MS02_LOCK_TTL_SEGUNDOS, 30 s)
+  # y la otra réplica lo toma. Sin el entrypoint de ms02 (no corre migrate). Al detenerse
+  # (SIGTERM) libera el lock; stop_grace_period le da tiempo de hacerlo.
+  ms02-planificador-1: &ms02-planificador
+    <<: *django
+    image: acciones-ud/ms02:latest
+    container_name: acciones-ud-ms02-planificador-1
+    mem_limit: 128m
+    stop_grace_period: 15s
+    entrypoint: []
+    command: ["python", "manage.py", "planificador"]
+    env_file:
+      - { path: /srv/acciones-ud/config/ms02.env, required: false }
+      - { path: /srv/acciones-ud/config/ms02.datos.env, required: false }
+
+  ms02-planificador-2:
+    <<: *ms02-planificador
+    container_name: acciones-ud-ms02-planificador-2
+
   ms03:
     <<: *gin
     image: acciones-ud/ms03:latest
