@@ -265,10 +265,30 @@ services:
     <<: *django
     image: acciones-ud/ms12:latest
     container_name: acciones-ud-ms12
+    # Escenario 6 (15-nov): el web migra bd_asesoria; consulta a ms01 (comisionistas) y a ms04
+    # (previsualizar y estado de las órdenes firmadas).
+    environment:
+      DJANGO_DEBUG: "0"
+      DJANGO_ALLOWED_HOSTS: "*"
+      MS12_MIGRAR: "1"
+      MS01_URL: http://ms01:8080
+      MS04_URL: http://ms04:8080
     env_file:
       - { path: /srv/acciones-ud/config/ms12.env, required: false }
       - { path: /srv/acciones-ud/config/ms12.datos.env, required: false }
     ports: ["127.0.0.1:8112:8000"]
+
+  # Publicador del outbox de ms12: lleva OrdenFirmada (la consume ms04, AUD-214) y los eventos
+  # de asesoría a /critico; el Shovel los copia a /soporte. Misma imagen; no atiende HTTP ni migra.
+  ms12-publicador:
+    <<: *django
+    image: acciones-ud/ms12:latest
+    container_name: acciones-ud-ms12-publicador
+    mem_limit: 128m
+    command: ["python", "manage.py", "publicar_outbox"]
+    env_file:
+      - { path: /srv/acciones-ud/config/ms12.env, required: false }
+      - { path: /srv/acciones-ud/config/ms12.datos.env, required: false }
 
   ms13:
     <<: *gin
