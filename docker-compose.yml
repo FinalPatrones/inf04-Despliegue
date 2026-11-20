@@ -295,6 +295,8 @@ services:
       MS12_MIGRAR: "1"
       MS01_URL: http://ms01:8080
       MS04_URL: http://ms04:8080
+      # Comisión real de cada orden firmada (ms06 GET /interno/comisiones/ordenes, 19-nov).
+      MS06_URL: http://ms06:8080
     env_file:
       - { path: /srv/acciones-ud/config/ms12.env, required: false }
       - { path: /srv/acciones-ud/config/ms12.datos.env, required: false }
