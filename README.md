@@ -167,3 +167,9 @@ docker compose -f /srv/acciones-ud/despliegue/docker-compose.yml logs -f ms04
 `make saga` compila ms04 y ms06, construye ms05 y levanta la saga en contenedores locales con el
 bróker simulado; verifica compra, liquidación, venta, rechazo y que la confirmación MARKET tarde
 menos de 5 s (RNF-02). Ver `docs/apuntes/2026-11-06-prueba-saga-punta-a-punta.md`.
+
+## Licencia
+
+Software propietario. © 2026 Daniel Mateo Ballesteros Molina, Carlos Alberto Barriga Gamez, Laura Culma y Alejandro Nuñez. Todos los derechos reservados.
+
+No se permite usar, copiar, modificar, distribuir ni desplegar este código sin autorización escrita de los titulares. El docente y los evaluadores de la Universidad Distrital pueden consultarlo y ejecutarlo para revisarlo y calificarlo. Las dependencias de terceros conservan sus propias licencias. Las condiciones completas están en [`LICENSE`](LICENSE).
