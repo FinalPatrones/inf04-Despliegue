@@ -6,6 +6,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 27-nov · **Reporte mensual de ms10 (HU-57):** contenedor `ms10-reporte-mensual` que corre el primer día de cada mes a las 09:00 (`TZ=America/Bogota`) `generar_reportes_mensuales`. Compose no tiene cron, así que el temporizador es `scripts/planificador-reporte-mensual.py` (stdlib, montado desde `/srv/acciones-ud/despliegue`). `MS01_URL` (contacto) y `MS08_URL` (envío), `MS10_MIGRAR=0`. Rama `feat/inf04/despliegue/ms10-reporte-mensual`. Apunte `2026-11-27-ms10-reporte-mensual.md`.
 - [x] 15-nov · `ms02-planificador-1` y `-2` (S5-07, AUD-162): `python manage.py planificador` con líder único por `lock:scheduler-mercados` en db05; sin entrypoint de migraciones, 128 MB, `stop_grace_period: 15s`. Probado con 2 réplicas reales (ver ms02 `docs/apuntes/2026-11-15-planificador-dos-replicas.md`). Rama `feat/inf04/mercados/ms02-planificador`.
 - [x] 15-nov · ms14: volumen db22 (`acciones-ud-ms14-estado`) y `MS14_ESTADO` para el estado y el outbox de `AlarmaTecnica` (AUD-207). Rama `feat/inf04/despliegue/ms14-estado-db22`.
 - [x] 15-nov · ms12 (escenario 6): `MS01_URL`, `MS04_URL` y `MS12_MIGRAR=1` en el web y el servicio `ms12-publicador` (outbox de `OrdenFirmada`). Rama `feat/inf04/despliegue/ms12-asesoria`.
