@@ -249,6 +249,34 @@ services:
       - { path: /srv/acciones-ud/config/ms10.env, required: false }
       - { path: /srv/acciones-ud/config/ms10.datos.env, required: false }
 
+  # Planificador del reporte mensual automático (HU-57): el primer día de cada mes a las
+  # 09:00 (hora de America/Bogota) corre `generar_reportes_mensuales`, que arma el reporte
+  # del mes cerrado y lo envía por correo a quienes lo activaron. Misma imagen que ms10; no
+  # atiende HTTP ni migra. Compose no tiene cron, así que el temporizador es un proceso de
+  # larga vida (scripts/planificador-reporte-mensual.py, lo instala scripts/instalar.sh en
+  # /srv/acciones-ud/despliegue). El comando es idempotente por mes. MS01_URL (contacto) y
+  # MS08_URL (envío) son los que usa el reporte mensual; el resto llega en ms10.datos.env.
+  ms10-reporte-mensual:
+    <<: *django
+    image: acciones-ud/ms10:latest
+    container_name: acciones-ud-ms10-reporte-mensual
+    mem_limit: 128m
+    entrypoint: []
+    command: ["python", "/srv/acciones-ud/despliegue/planificador-reporte-mensual.py"]
+    environment:
+      DJANGO_DEBUG: "0"
+      DJANGO_ALLOWED_HOSTS: "*"
+      MS10_MIGRAR: "0"
+      TZ: America/Bogota
+      REPORTE_MENSUAL_HORA: "9"
+      MS01_URL: http://ms01:8080
+      MS08_URL: http://ms08:3000
+    env_file:
+      - { path: /srv/acciones-ud/config/ms10.env, required: false }
+      - { path: /srv/acciones-ud/config/ms10.datos.env, required: false }
+    volumes:
+      - /srv/acciones-ud/despliegue/planificador-reporte-mensual.py:/srv/acciones-ud/despliegue/planificador-reporte-mensual.py:ro
+
   ms11:
     <<: *servicio
     image: acciones-ud/ms11:latest

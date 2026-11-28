@@ -15,6 +15,9 @@ chmod 700 "$BASE/config"
 # 2. Compose de inf04. La red de las bases es externa (también la crea inf05).
 docker network inspect acciones-ud-datos >/dev/null 2>&1 || docker network create acciones-ud-datos
 install -m 644 "$ORIGEN/docker-compose.yml" "$BASE/despliegue/docker-compose.yml"
+# Planificador del reporte mensual de ms10 (HU-57): lo monta el servicio ms10-reporte-mensual.
+install -m 644 "$ORIGEN/scripts/planificador-reporte-mensual.py" \
+  "$BASE/despliegue/planificador-reporte-mensual.py"
 docker compose -f "$BASE/despliegue/docker-compose.yml" config -q
 
 # Los secretos de cada servicio (/srv/acciones-ud/config/msNN.env) los escribe
