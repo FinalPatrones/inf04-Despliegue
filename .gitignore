@@ -1,3 +1,7 @@
 
 # Borradores de PR (los redacta el asistente; no se versionan)
 docs/pr/
+
+# Resultados locales de la prueba de carga S7-03 (solo se versionan las iteraciones)
+pruebas/carga/resultados/humo/
+pruebas/carga/resultados/piloto/

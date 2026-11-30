@@ -6,6 +6,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Hecho
 
+- [x] 29-nov · **S7-03 · Prueba de carga (AUD-185):** `make carga` / `pruebas/carga/carga.sh` (k6 en la VPS, 100 VUs con una IP de loopback cada uno, 100 usuarios `s703` sembrados en db01, limpieza y verificación en las 10 bases, Redis y `auditoria-*`). Estrés (pausa 2 s): 0 % de errores, p95 972 ms y p99 1,6 s en total, pero el login no cumple (p95 39 s) por la CPU saturada; con pausa de 10 s cumple todo (p99 80 ms). Rama `test/inf04/carga/s703`. Apunte `2026-11-29-prueba-carga-s703.md`.
 - [x] 27-nov · **Reporte mensual de ms10 (HU-57):** contenedor `ms10-reporte-mensual` que corre el primer día de cada mes a las 09:00 (`TZ=America/Bogota`) `generar_reportes_mensuales`. Compose no tiene cron, así que el temporizador es `scripts/planificador-reporte-mensual.py` (stdlib, montado desde `/srv/acciones-ud/despliegue`). `MS01_URL` (contacto) y `MS08_URL` (envío), `MS10_MIGRAR=0`. Rama `feat/inf04/despliegue/ms10-reporte-mensual`. Apunte `2026-11-27-ms10-reporte-mensual.md`.
 - [x] 15-nov · `ms02-planificador-1` y `-2` (S5-07, AUD-162): `python manage.py planificador` con líder único por `lock:scheduler-mercados` en db05; sin entrypoint de migraciones, 128 MB, `stop_grace_period: 15s`. Probado con 2 réplicas reales (ver ms02 `docs/apuntes/2026-11-15-planificador-dos-replicas.md`). Rama `feat/inf04/mercados/ms02-planificador`.
 - [x] 15-nov · ms14: volumen db22 (`acciones-ud-ms14-estado`) y `MS14_ESTADO` para el estado y el outbox de `AlarmaTecnica` (AUD-207). Rama `feat/inf04/despliegue/ms14-estado-db22`.
@@ -25,6 +26,7 @@ Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecho (con fecha).
 
 ## Pendiente
 
+- [ ] S7-03: ms02 con más workers (gthread) y caché del estado del mercado; caché de ms02 en ms04; prioridad de CPU para ms01 (login); VPS de 4 vCPU antes de la meta de 1 500 concurrentes. Repetir `make carga ETIQUETA=it4-<ajuste>` (ver apunte `2026-11-29-prueba-carga-s703.md`).
 - [x] 27-oct · `/ms08/docs/` en `acciones-ud-docs.conf` y enlace en el índice `/docs/`.
 - [ ] Sumar a `acciones-ud-docs.conf` cada ms# que publique su documentación (convención §10); van ms01 y ms08.
 - [ ] TLS con Let's Encrypt cuando se autorice el dominio (`DOMINIO_PUBLICO` en Infisical; el server_name lo pone inf05).

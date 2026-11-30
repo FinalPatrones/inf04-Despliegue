@@ -16,7 +16,7 @@ MONTAJES = -v "$(CURDIR)/nginx/acciones-ud-zonas.conf:/etc/nginx/conf.d/acciones
            -v "$(CURDIR)/nginx/acciones-ud-docs.conf:/etc/nginx/snippets/acciones-ud-docs.conf:ro,z" \
            -v "$(CURDIR)/pruebas/servidor.conf:/etc/nginx/conf.d/default.conf:ro,z"
 
-.PHONY: calidad compose nginx-t shellcheck yamllint gateway gateway-parar integracion saga
+.PHONY: calidad compose nginx-t shellcheck yamllint gateway gateway-parar integracion saga carga carga-limpiar
 
 calidad: compose nginx-t shellcheck yamllint
 
@@ -47,3 +47,29 @@ integracion:
 # Necesita los repos ms04-Ordenes, ms05-Ejecucion y ms06-PortafolioFondos al lado de este.
 saga:
 	pruebas/saga/saga.sh
+
+# S7-03 · Prueba de carga contra la VPS: VUS concurrentes con p95/p99 <= 5 s y USUARIOS
+# registrados sembrados en db01 (siembra, k6, limpieza y verificación; ver pruebas/carga/carga.sh).
+# Copia pruebas/carga a la VPS, la corre por SSH y trae pruebas/carga/resultados/.
+#   make carga LLAVE=~/.ssh/acciones-ud ETIQUETA=it1
+#   make carga-limpiar LLAVE=...      (solo limpieza y verificación, por si una corrida se cortó)
+VPS ?= ubuntu@172.195.105.49
+LLAVE ?= ~/.ssh/acciones-ud
+VUS ?= 100
+USUARIOS ?= 100
+RAMPA ?= 1m
+DURACION ?= 5m
+PENSAR_S ?= 2
+ETIQUETA ?= it1
+REMOTO = /tmp/s703-carga
+SSH = ssh -i $(LLAVE) $(VPS)
+
+carga:
+	$(SSH) "rm -rf $(REMOTO)"
+	scp -q -i $(LLAVE) -r pruebas/carga $(VPS):$(REMOTO)
+	$(SSH) "VUS=$(VUS) USUARIOS=$(USUARIOS) RAMPA=$(RAMPA) DURACION=$(DURACION) PENSAR_S=$(PENSAR_S) 		ETIQUETA=$(ETIQUETA) bash $(REMOTO)/carga.sh"; status=$$?; 	scp -q -i $(LLAVE) -r $(VPS):$(REMOTO)/resultados pruebas/carga/; exit $$status
+
+carga-limpiar:
+	$(SSH) "rm -rf $(REMOTO)"
+	scp -q -i $(LLAVE) -r pruebas/carga $(VPS):$(REMOTO)
+	$(SSH) "SOLO_LIMPIAR=1 bash $(REMOTO)/carga.sh"
