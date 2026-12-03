@@ -53,11 +53,16 @@ fi
 sudo rm -f "$ZONAS.anterior" "$RUTAS.anterior" "$DOCS.anterior"
 sudo systemctl reload nginx
 
-# 4. Aplica cambios del compose a los servicios que ya tienen imagen.
-for ms in $(docker compose -f "$BASE/despliegue/docker-compose.yml" config --services); do
-  if docker image inspect "acciones-ud/$ms:latest" >/dev/null 2>&1; then
-    docker compose -f "$BASE/despliegue/docker-compose.yml" up -d --no-deps "$ms"
+# 4. Aplica cambios del compose a los servicios que ya tienen imagen. Se mira la imagen
+#    que declara cada servicio (no "acciones-ud/<servicio>"): los procesos que comparten la
+#    imagen de su microservicio (consumidores, publicadores, ms10-reporte-mensual…) también
+#    se crean aunque su nombre no coincida con el de la imagen.
+COMPOSE_DESPLIEGUE="$BASE/despliegue/docker-compose.yml"
+for ms in $(docker compose -f "$COMPOSE_DESPLIEGUE" config --services); do
+  imagen=$(docker compose -f "$COMPOSE_DESPLIEGUE" config --images "$ms" | head -n 1)
+  if [ -n "$imagen" ] && docker image inspect "$imagen" >/dev/null 2>&1; then
+    docker compose -f "$COMPOSE_DESPLIEGUE" up -d --no-deps "$ms"
   else
-    echo "Sin imagen todavía: $ms (se crea en el primer CD de su repo)"
+    echo "Sin imagen todavía: $ms (${imagen:-sin imagen}; se crea en el primer CD de su repo)"
   fi
 done
